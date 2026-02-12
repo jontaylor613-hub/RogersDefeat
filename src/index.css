@@ -7,7 +7,7 @@
   --color-crt-dim: #002200;
 }
 
-/* Base resets */
+/* ── Base resets ── */
 *, *::before, *::after {
   margin: 0;
   padding: 0;
@@ -22,19 +22,22 @@ html, body, #root {
   font-family: 'Courier New', 'Lucida Console', monospace;
 }
 
-/* Custom scrollbar for retro feel */
+/* ── Custom scrollbar ── */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 ::-webkit-scrollbar-track {
   background: #001100;
 }
 ::-webkit-scrollbar-thumb {
-  background: #33ff00;
+  background: #33ff0060;
   border-radius: 0;
 }
+::-webkit-scrollbar-thumb:hover {
+  background: #33ff00;
+}
 
-/* CRT flicker animation */
+/* ── Animations ── */
 @keyframes flicker {
   0% { opacity: 0.97; }
   5% { opacity: 0.95; }
@@ -44,19 +47,18 @@ html, body, #root {
   100% { opacity: 0.98; }
 }
 
-@keyframes typewriter {
-  from { width: 0; }
-  to { width: 100%; }
-}
-
-@keyframes blink-caret {
-  from, to { border-color: transparent; }
-  50% { border-color: #33ff00; }
-}
-
 @keyframes glow-pulse {
-  0%, 100% { text-shadow: 0 0 5px rgba(51, 255, 0, 0.8), 0 0 10px rgba(51, 255, 0, 0.4); }
-  50% { text-shadow: 0 0 15px rgba(51, 255, 0, 1), 0 0 30px rgba(51, 255, 0, 0.6); }
+  0%, 100% {
+    text-shadow:
+      0 0 5px rgba(51, 255, 0, 0.8),
+      0 0 10px rgba(51, 255, 0, 0.4);
+  }
+  50% {
+    text-shadow:
+      0 0 20px rgba(51, 255, 0, 1),
+      0 0 40px rgba(51, 255, 0, 0.5),
+      0 0 60px rgba(51, 255, 0, 0.2);
+  }
 }
 
 @keyframes fire-flicker {
@@ -73,6 +75,28 @@ html, body, #root {
   100% { transform: translateY(100vh); opacity: 0; }
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
 .animate-flicker {
   animation: flicker 3s infinite;
 }
@@ -83,4 +107,22 @@ html, body, #root {
 
 .animate-fire {
   animation: fire-flicker 0.5s ease-in-out infinite;
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.4s ease-out both;
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out both;
+}
+
+/* ── Vignette overlay for depth ── */
+.vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.5) 100%);
+  z-index: 1;
 }

@@ -238,14 +238,14 @@ export const CRT_STYLES = {
   wrapper:
     "w-full h-full bg-black flex items-center justify-center overflow-hidden relative font-mono select-none",
   container:
-    "relative bg-[#0a150a] text-[#33ff00] shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden",
+    "relative bg-[#080e08] text-[#33ff00] shadow-[0_0_80px_rgba(0,0,0,0.9),inset_0_0_80px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden rounded-sm",
   scanlines:
-    "absolute inset-0 pointer-events-none z-40 bg-[linear-gradient(to_bottom,rgba(255,255,255,0),rgba(255,255,255,0)_50%,rgba(0,0,0,0.1)_50%,rgba(0,0,0,0.1))] bg-[length:100%_4px]",
-  btn: "bg-[#001100] border-2 border-[#33ff00] text-[#33ff00] px-4 py-2 hover:bg-[#33ff00] hover:text-black transition-all uppercase tracking-widest active:translate-y-1 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer",
+    "absolute inset-0 pointer-events-none z-40 bg-[linear-gradient(to_bottom,rgba(255,255,255,0),rgba(255,255,255,0)_50%,rgba(0,0,0,0.06)_50%,rgba(0,0,0,0.06))] bg-[length:100%_3px]",
+  btn: "bg-[#001100] border border-[#33ff00] text-[#33ff00] px-4 py-2 hover:bg-[#33ff00] hover:text-black transition-all duration-150 uppercase tracking-widest active:translate-y-0.5 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer text-sm",
   btnDanger:
-    "bg-[#110000] border-2 border-red-500 text-red-500 px-4 py-2 hover:bg-red-500 hover:text-black transition-all uppercase tracking-widest active:translate-y-1 cursor-pointer",
+    "bg-[#110000] border border-red-600/80 text-red-500 px-4 py-2 hover:bg-red-600 hover:text-black transition-all duration-150 uppercase tracking-widest active:translate-y-0.5 cursor-pointer",
   panel:
-    "border-2 border-[#33ff00] bg-[#001100]/90 p-4 shadow-[0_0_10px_rgba(51,255,0,0.1)]",
+    "border border-[#33ff00]/60 bg-[#0a140a]/95 p-4 shadow-[0_0_15px_rgba(51,255,0,0.05)]",
   textGlow: "drop-shadow-[0_0_5px_rgba(51,255,0,0.8)]",
 };
 

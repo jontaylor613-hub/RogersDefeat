@@ -60,17 +60,17 @@ const ProgressBar = ({ label, value, max, color = "bg-[#33ff00]", icon }) => {
   const isDanger = label === "Hunger" ? pct > 75 : false;
 
   return (
-    <div className="w-full mb-1">
-      <div className="flex justify-between text-xs mb-0.5 uppercase">
+    <div className="w-full mb-1.5">
+      <div className="flex justify-between text-[10px] mb-0.5 uppercase tracking-wider opacity-90">
         <span className="flex items-center gap-1">
           {icon}
           {label}
         </span>
-        <span className={isDanger || (isCritical && label !== "Hunger") ? "text-red-400" : ""}>
+        <span className={isDanger || (isCritical && label !== "Hunger") ? "text-red-400 font-bold" : ""}>
           {Math.round(value)}/{max}
         </span>
       </div>
-      <div className="h-3 w-full border border-[#33ff00]/50 bg-[#002200]">
+      <div className="h-2 w-full border border-[#33ff00]/30 bg-[#001100] overflow-hidden">
         <div
           className={`h-full transition-all duration-500 ${
             isDanger
@@ -89,10 +89,8 @@ const ProgressBar = ({ label, value, max, color = "bg-[#33ff00]", icon }) => {
 const Toast = ({ message }) => {
   if (!message) return null;
   return (
-    <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-      <div
-        className={`${CRT_STYLES.panel} text-lg animate-bounce text-center min-w-[300px] max-w-[600px]`}
-      >
+    <div className="absolute top-16 left-1/2 z-50 pointer-events-none animate-slideDown">
+      <div className="border border-[#33ff00]/50 bg-[#0a140a]/95 px-6 py-3 text-base text-center min-w-[280px] max-w-[550px] shadow-[0_0_20px_rgba(51,255,0,0.1)]">
         {message}
       </div>
     </div>
@@ -184,17 +182,18 @@ const IntroScene = ({ onStart }) => {
   const [showButton, setShowButton] = useState(false);
 
   return (
-    <div className="flex flex-col items-center justify-center h-full text-center p-12 z-10">
-      <div className="mb-6">
-        <Skull className="w-16 h-16 mx-auto mb-4 opacity-40" />
+    <div className="flex flex-col items-center justify-center h-full text-center px-12 z-10 vignette">
+      <div className="mb-4 opacity-30">
+        <Skull className="w-14 h-14 mx-auto" />
       </div>
-      <h1 className={`text-7xl mb-2 font-bold animate-glow-pulse`}>
+      <h1 className="text-6xl mb-1 font-bold animate-glow-pulse tracking-tight">
         ROGERS' DEFEAT
       </h1>
-      <p className="text-sm opacity-60 mb-6 tracking-[0.3em] uppercase">
+      <div className="w-32 h-px bg-[#33ff00]/30 mx-auto mb-2" />
+      <p className="text-xs opacity-50 mb-8 tracking-[0.4em] uppercase">
         A Frontier Survival Game
       </p>
-      <div className="text-lg mb-8 max-w-2xl leading-relaxed">
+      <div className="text-base mb-10 max-w-xl leading-relaxed opacity-90">
         <TypewriterText
           text={`${CONFIG.START_DATE}. The Ohio River.\n\nCaptain David Rogers is returning upriver with vital Spanish gunpowder for the Revolution. But Simon Girty and 130 warriors are waiting in the trees...\n\nTwo wounded soldiers must survive together — one who cannot walk, and one who cannot use his hands.`}
           speed={25}
@@ -203,7 +202,7 @@ const IntroScene = ({ onStart }) => {
       </div>
       {showButton && (
         <button
-          className={`${CRT_STYLES.btn} text-xl px-8 py-3 animate-pulse`}
+          className={`${CRT_STYLES.btn} text-lg px-10 py-3 animate-fadeInUp`}
           onClick={() => {
             SFX.click();
             onStart();
@@ -226,6 +225,20 @@ const JourneyScene = ({ onComplete, showToast }) => {
   const timerRef = useRef(null);
   const [combo, setCombo] = useState(0);
   const [lastResult, setLastResult] = useState("");
+  const [strokeCount, setStrokeCount] = useState(0);
+
+  // Dynamic sweet spot: changes position & size each stroke to add challenge
+  const [sweetSpot, setSweetSpot] = useState({ start: 33, width: 47 });
+
+  const generateSweetSpot = useCallback((strokes) => {
+    // As strokes increase, the sweet spot shrinks and moves
+    const minWidth = 18;
+    const maxWidth = 44;
+    const width = Math.max(minWidth, maxWidth - strokes * 2.5);
+    const maxStart = 100 - width - 5;
+    const start = 5 + Math.random() * Math.max(0, maxStart - 5);
+    return { start, width };
+  }, []);
 
   const handleStart = () => {
     setIsPoling(true);
@@ -240,17 +253,22 @@ const JourneyScene = ({ onComplete, showToast }) => {
     setIsPoling(false);
     clearInterval(timerRef.current);
 
-    // Sweet spot: 5-12 (0.5s - 1.2s). Too short or too long = weak.
+    // Calculate sweet spot boundaries in terms of holdTime (0-15 range mapped to 0-100%)
+    const barPct = Math.min(100, (holdTime / 15) * 100);
+    const inSweet = barPct >= sweetSpot.start && barPct <= sweetSpot.start + sweetSpot.width;
+    const nearSweet =
+      barPct >= sweetSpot.start - 10 && barPct <= sweetSpot.start + sweetSpot.width + 10;
+
     let gain = 0;
     let msg = "";
 
-    if (holdTime >= 5 && holdTime <= 12) {
+    if (inSweet) {
       gain = 12 + combo * 2;
-      msg = combo > 2 ? "PERFECT COMBO!" : "STRONG STROKE!";
+      msg = combo > 2 ? "⚡ PERFECT COMBO!" : "✦ STRONG STROKE!";
       setCombo((c) => c + 1);
       setLastResult("perfect");
       SFX.hit();
-    } else if (holdTime >= 3 && holdTime <= 15) {
+    } else if (nearSweet) {
       gain = 7;
       msg = "Decent push.";
       setCombo(0);
@@ -264,6 +282,9 @@ const JourneyScene = ({ onComplete, showToast }) => {
       SFX.miss();
     }
 
+    const newStrokeCount = strokeCount + 1;
+    setStrokeCount(newStrokeCount);
+    setSweetSpot(generateSweetSpot(newStrokeCount));
     setProgress((p) => Math.min(100, p + gain));
     showToast(msg);
     setHoldTime(0);
@@ -281,31 +302,28 @@ const JourneyScene = ({ onComplete, showToast }) => {
   }, []);
 
   const barWidth = Math.min(100, (holdTime / 15) * 100);
-  const isSweet = holdTime >= 5 && holdTime <= 12;
+  const inSweet = barWidth >= sweetSpot.start && barWidth <= sweetSpot.start + sweetSpot.width;
 
   return (
     <div className="flex flex-col h-full p-8 relative z-10">
-      <div className="text-center mb-6">
-        <h2 className="text-4xl font-bold">THE OHIO RIVER</h2>
-        <p className="opacity-70">
-          Pole the keelboats upstream. Hold and release in the sweet spot!
+      {/* Header */}
+      <div className="text-center mb-4">
+        <h2 className="text-4xl font-bold tracking-wide">THE OHIO RIVER</h2>
+        <p className="opacity-60 text-sm mt-1 tracking-wider">
+          October 1779 — Poling upstream toward the Licking River
         </p>
-        {combo > 1 && (
-          <span className="text-yellow-400 text-sm animate-pulse">
-            COMBO x{combo}!
-          </span>
-        )}
       </div>
 
-      <div className="flex-grow relative border-4 border-[#33ff00] bg-[#001100] overflow-hidden flex flex-col items-center justify-center">
+      {/* Main content area */}
+      <div className="flex-grow relative border border-[#33ff00]/40 bg-[#000a00] overflow-hidden flex flex-col items-center justify-between py-8">
         {/* River background animation */}
         <div className="absolute inset-0 opacity-10">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 10 }).map((_, i) => (
             <Waves
               key={i}
               className="absolute text-blue-400"
               style={{
-                left: `${i * 13}%`,
+                left: `${i * 10}%`,
                 top: `${30 + Math.sin(i) * 20}%`,
                 animation: `pulse ${2 + i * 0.3}s ease-in-out infinite`,
               }}
@@ -313,16 +331,27 @@ const JourneyScene = ({ onComplete, showToast }) => {
           ))}
         </div>
 
-        <Ship
-          className={`w-28 h-28 mb-6 transition-all duration-300 ${
-            isPoling ? "scale-110 text-yellow-400" : ""
-          }`}
-        />
+        {/* Ship + combo indicator */}
+        <div className="flex flex-col items-center z-10">
+          <Ship
+            className={`w-20 h-20 transition-all duration-300 ${
+              isPoling ? "scale-110 text-yellow-400" : "opacity-80"
+            }`}
+          />
+          {combo > 1 && (
+            <span className="text-yellow-400 text-xs font-bold animate-pulse mt-1 tracking-widest">
+              COMBO ×{combo}
+            </span>
+          )}
+        </div>
 
-        {/* Timing bar */}
-        <div className="w-3/4 relative mb-4">
+        {/* Timing bar — with more vertical spacing */}
+        <div className="w-3/4 z-10">
+          <div className="text-center text-xs opacity-50 mb-2 uppercase tracking-widest">
+            Hold &amp; release in the green zone
+          </div>
           <div
-            className="h-16 border-2 border-[#33ff00] relative cursor-pointer select-none bg-black overflow-hidden"
+            className="h-14 border border-[#33ff00]/60 relative cursor-pointer select-none bg-black/80 overflow-hidden rounded-sm"
             onMouseDown={handleStart}
             onMouseUp={handleStop}
             onMouseLeave={() => {
@@ -331,21 +360,21 @@ const JourneyScene = ({ onComplete, showToast }) => {
             onTouchStart={handleStart}
             onTouchEnd={handleStop}
           >
-            {/* Sweet spot indicator */}
+            {/* Sweet spot indicator — dynamic position & size */}
             <div
-              className="absolute top-0 h-full bg-green-900/40 border-l-2 border-r-2 border-dashed border-green-500"
-              style={{ left: "33%", width: "47%" }}
+              className="absolute top-0 h-full bg-green-800/40 border-l border-r border-green-500/70 transition-all duration-500"
+              style={{
+                left: `${sweetSpot.start}%`,
+                width: `${sweetSpot.width}%`,
+              }}
             />
-            <div className="absolute top-1 left-[33%] text-xs text-green-600 ml-1">
-              SWEET
-            </div>
 
             {/* Power bar fill */}
             <div
-              className={`absolute bottom-0 left-0 h-full transition-all duration-100 ${
-                isSweet
-                  ? "bg-green-500/60"
-                  : barWidth > 80
+              className={`absolute bottom-0 left-0 h-full transition-all duration-75 ${
+                inSweet
+                  ? "bg-green-500/70"
+                  : barWidth > 85
                   ? "bg-red-500/60"
                   : "bg-yellow-500/40"
               }`}
@@ -353,25 +382,33 @@ const JourneyScene = ({ onComplete, showToast }) => {
             />
 
             {/* Instructions */}
-            <div className="absolute inset-0 flex items-center justify-center text-xl pointer-events-none">
+            <div className="absolute inset-0 flex items-center justify-center text-lg pointer-events-none font-bold tracking-wider">
               {isPoling ? (
-                <span className={isSweet ? "text-green-300 font-bold" : ""}>
-                  {isSweet ? "✦ RELEASE NOW! ✦" : "HOLD..."}
+                <span className={inSweet ? "text-green-300" : "text-[#33ff00]/80"}>
+                  {inSweet ? "✦ RELEASE! ✦" : "HOLD..."}
                 </span>
               ) : (
-                <span className="animate-pulse">HOLD CLICK TO POLE</span>
+                <span className="animate-pulse opacity-70">CLICK &amp; HOLD TO POLE</span>
               )}
             </div>
           </div>
+          {/* Last stroke feedback */}
+          {lastResult && (
+            <div className="text-center mt-1 text-xs">
+              {lastResult === "perfect" && <span className="text-green-400">● Perfect</span>}
+              {lastResult === "ok" && <span className="text-yellow-400">● Close</span>}
+              {lastResult === "bad" && <span className="text-red-400">● Missed</span>}
+            </div>
+          )}
         </div>
 
-        {/* Progress bar */}
-        <div className="w-3/4">
-          <div className="flex justify-between text-sm mb-1">
-            <span>DISTANCE TO LICKING RIVER</span>
-            <span>{Math.round(progress)}%</span>
+        {/* Progress bar — separated clearly below */}
+        <div className="w-3/4 z-10">
+          <div className="flex justify-between text-xs mb-1 opacity-70 uppercase tracking-wider">
+            <span>Distance to Licking River</span>
+            <span className="font-bold">{Math.round(progress)}%</span>
           </div>
-          <div className="h-3 w-full border border-[#33ff00] bg-[#002200]">
+          <div className="h-2.5 w-full border border-[#33ff00]/50 bg-[#002200]">
             <div
               className="h-full bg-[#33ff00] transition-all duration-500"
               style={{ width: `${progress}%` }}
@@ -387,47 +424,46 @@ const JourneyScene = ({ onComplete, showToast }) => {
    SCENE: AMBUSH DECISION
    =================================================================== */
 const AmbushScene = ({ onChoice }) => (
-  <div className="flex flex-col items-center justify-center h-full p-8 text-center z-10">
-    <AlertTriangle className="w-24 h-24 mb-6 text-yellow-500 animate-pulse" />
-    <h2 className="text-5xl mb-4 font-bold">CONTACT!</h2>
-    <p className="text-xl mb-8 max-w-3xl leading-relaxed">
+  <div className="flex flex-col items-center justify-center h-full p-8 text-center z-10 vignette">
+    <AlertTriangle className="w-16 h-16 mb-4 text-yellow-500 animate-pulse" />
+    <h2 className="text-5xl mb-2 font-bold tracking-tight">CONTACT!</h2>
+    <div className="w-24 h-px bg-yellow-500/40 mx-auto mb-6" />
+    <p className="text-base mb-8 max-w-2xl leading-relaxed opacity-90">
       You spot a few canoes paddling near the mouth of the Licking River.
-      <br />
       It looks like a small party. You could cut them off if you land on the
       sandbar...
-      <br />
-      <span className="text-yellow-400 text-sm">
-        (This moment decided the fate of 70 men.)
-      </span>
     </p>
-    <div className="flex gap-6">
+    <p className="text-yellow-400/70 text-xs mb-8 italic tracking-wide">
+      This moment decided the fate of 70 men.
+    </p>
+    <div className="flex gap-4">
       <button
-        className={`${CRT_STYLES.btn} text-lg px-6 py-3`}
+        className={`${CRT_STYLES.btn} px-6 py-3 border-yellow-500/60 text-yellow-400 hover:bg-yellow-500 hover:text-black`}
         onClick={() => {
           SFX.click();
           onChoice("LAND");
         }}
       >
-        <span className="flex items-center gap-2">
-          <Swords className="w-5 h-5" />
-          LAND & ATTACK
+        <span className="flex items-center gap-2 text-sm">
+          <Swords className="w-4 h-4" />
+          LAND &amp; ATTACK
         </span>
-        <span className="text-xs block opacity-50 mt-1">
-          (Historical Choice)
+        <span className="text-[10px] block opacity-50 mt-1">
+          Historical Choice
         </span>
       </button>
       <button
-        className={`${CRT_STYLES.btn} text-lg px-6 py-3`}
+        className={`${CRT_STYLES.btn} px-6 py-3`}
         onClick={() => {
           SFX.click();
           onChoice("RIVER");
         }}
       >
-        <span className="flex items-center gap-2">
-          <Ship className="w-5 h-5" />
+        <span className="flex items-center gap-2 text-sm">
+          <Ship className="w-4 h-4" />
           STAY IN RIVER
         </span>
-        <span className="text-xs block opacity-50 mt-1">(Flee Upstream)</span>
+        <span className="text-[10px] block opacity-50 mt-1">Flee Upstream</span>
       </button>
     </div>
   </div>
@@ -463,12 +499,15 @@ const DisasterScene = ({ onContinue }) => {
   const current = steps[step];
 
   return (
-    <div className="flex flex-col items-center justify-center h-full p-8 text-center z-10">
-      {current.icon}
-      <h2 className={`text-5xl font-bold my-4 ${current.color}`}>
-        {current.title}
-      </h2>
-      <p className="max-w-2xl text-lg leading-relaxed mb-8">{current.text}</p>
+    <div className="flex flex-col items-center justify-center h-full p-8 text-center z-10 vignette">
+      <div className="animate-fadeInUp" key={step}>
+        {current.icon}
+        <h2 className={`text-4xl font-bold mt-4 mb-2 tracking-tight ${current.color}`}>
+          {current.title}
+        </h2>
+        <div className={`w-20 h-px mx-auto mb-6 ${current.color === "text-red-500" ? "bg-red-500/40" : current.color === "text-yellow-500" ? "bg-yellow-500/40" : "bg-green-400/40"}`} />
+        <p className="max-w-xl text-base leading-relaxed mb-8 opacity-90">{current.text}</p>
+      </div>
       {step < steps.length - 1 ? (
         <button
           className={CRT_STYLES.btn}
@@ -483,7 +522,7 @@ const DisasterScene = ({ onContinue }) => {
         </button>
       ) : (
         <button
-          className={`${CRT_STYLES.btn} text-xl px-8 py-3 animate-pulse`}
+          className={`${CRT_STYLES.btn} text-lg px-8 py-3 animate-fadeInUp`}
           onClick={() => {
             SFX.click();
             onContinue();
@@ -501,28 +540,28 @@ const DisasterScene = ({ onContinue }) => {
    =================================================================== */
 const NightReport = ({ events, day, onDismiss, historicalFact }) => (
   <div className="absolute inset-0 z-30 bg-black/90 flex items-center justify-center">
-    <div className={`${CRT_STYLES.panel} max-w-lg w-full mx-4`}>
-      <div className="flex items-center gap-3 mb-4 border-b border-[#33ff00] pb-3">
-        <Moon className="w-8 h-8 text-blue-400" />
-        <h3 className="text-2xl font-bold">NIGHT {day} REPORT</h3>
+    <div className={`${CRT_STYLES.panel} max-w-md w-full mx-4 animate-fadeInUp`}>
+      <div className="flex items-center gap-3 mb-4 border-b border-[#33ff00]/30 pb-3">
+        <Moon className="w-6 h-6 text-blue-400" />
+        <h3 className="text-lg font-bold tracking-wider">NIGHT {day} REPORT</h3>
       </div>
 
-      <div className="space-y-2 mb-4 max-h-48 overflow-y-auto">
+      <div className="space-y-1.5 mb-4 max-h-40 overflow-y-auto">
         {events.map((evt, i) => (
-          <div key={i} className="text-sm flex items-start gap-2">
-            <span className="text-[#33ff00]">▸</span>
-            <span>{evt}</span>
+          <div key={i} className="text-xs flex items-start gap-2 leading-relaxed">
+            <span className="text-[#33ff00]/50 shrink-0">▸</span>
+            <span className="opacity-85">{evt}</span>
           </div>
         ))}
       </div>
 
       {historicalFact && (
-        <div className="border border-yellow-500/50 bg-yellow-900/10 p-3 mb-4">
-          <div className="flex items-center gap-2 mb-2 text-yellow-400 text-sm font-bold">
-            <BookOpen className="w-4 h-4" />
-            HISTORICAL NOTE: {historicalFact.title}
+        <div className="border border-yellow-500/30 bg-yellow-900/10 p-3 mb-4">
+          <div className="flex items-center gap-2 mb-1.5 text-yellow-400 text-xs font-bold tracking-wider">
+            <BookOpen className="w-3.5 h-3.5" />
+            {historicalFact.title}
           </div>
-          <p className="text-xs text-yellow-200/80 leading-relaxed">
+          <p className="text-[11px] text-yellow-200/70 leading-relaxed">
             {historicalFact.text}
           </p>
         </div>
@@ -546,24 +585,27 @@ const NightReport = ({ events, day, onDismiss, historicalFact }) => (
    =================================================================== */
 const JournalPanel = ({ journal, onClose }) => (
   <div className="absolute inset-0 z-30 bg-black/90 flex items-center justify-center">
-    <div className={`${CRT_STYLES.panel} max-w-lg w-full mx-4 max-h-[600px] flex flex-col`}>
-      <div className="flex items-center justify-between mb-4 border-b border-[#33ff00] pb-3">
-        <div className="flex items-center gap-3">
-          <BookOpen className="w-6 h-6" />
-          <h3 className="text-xl font-bold">SURVIVAL JOURNAL</h3>
+    <div className={`${CRT_STYLES.panel} max-w-md w-full mx-4 max-h-[500px] flex flex-col animate-fadeInUp`}>
+      <div className="flex items-center justify-between mb-3 border-b border-[#33ff00]/30 pb-3">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-5 h-5 opacity-70" />
+          <h3 className="text-base font-bold tracking-wider">SURVIVAL JOURNAL</h3>
         </div>
-        <button className={CRT_STYLES.btn + " text-xs py-1 px-2"} onClick={onClose}>
-          CLOSE
+        <button
+          className="text-[10px] border border-[#33ff00]/40 px-2 py-0.5 hover:bg-[#33ff00] hover:text-black transition-all cursor-pointer uppercase tracking-wider"
+          onClick={onClose}
+        >
+          Close
         </button>
       </div>
-      <div className="flex-grow overflow-y-auto space-y-1">
+      <div className="flex-grow overflow-y-auto space-y-0.5">
         {journal.length === 0 ? (
-          <p className="text-sm opacity-50">No entries yet...</p>
+          <p className="text-xs opacity-40 italic">No entries yet...</p>
         ) : (
           journal.map((entry, i) => (
-            <div key={i} className="text-xs flex items-start gap-2 py-1 border-b border-gray-800">
-              <span className="text-[#33ff00] shrink-0">▸</span>
-              <span>{entry}</span>
+            <div key={i} className="text-[11px] flex items-start gap-2 py-1 border-b border-[#33ff00]/10">
+              <span className="text-[#33ff00]/40 shrink-0">▸</span>
+              <span className="opacity-80">{entry}</span>
             </div>
           ))
         )}
@@ -571,6 +613,163 @@ const JournalPanel = ({ journal, onClose }) => (
     </div>
   </div>
 );
+
+/* ===================================================================
+   SCENE: SURVIVAL TUTORIAL
+   =================================================================== */
+const SurvivalTutorial = ({ onDismiss }) => {
+  const [step, setStep] = useState(0);
+
+  const steps = [
+    {
+      title: "SURVIVAL MODE",
+      icon: <Shield className="w-10 h-10 text-[#33ff00]" />,
+      content: (
+        <div className="space-y-3 text-sm leading-relaxed">
+          <p>
+            You control two wounded soldiers who must <span className="text-green-300 font-bold">work together</span> to survive
+            in the Ohio wilderness until rescue arrives.
+          </p>
+          <p className="opacity-70">
+            Each day gives you <span className="text-yellow-400">12 hours of daylight</span>. Every action costs time. 
+            When the light is gone, you must end the day.
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: "CPT. BENHAM — THE ARMS",
+      icon: <Crosshair className="w-10 h-10 text-yellow-400" />,
+      content: (
+        <div className="space-y-3 text-sm leading-relaxed">
+          <div className="flex items-start gap-3 border border-yellow-500/30 bg-yellow-900/10 p-3 rounded">
+            <div className="shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5 text-yellow-500" />
+            </div>
+            <div>
+              <span className="font-bold text-yellow-400">Shot through both hips</span> — he cannot walk or stand.
+              He can only use his <span className="text-green-300 font-bold">arms and hands</span>.
+            </div>
+          </div>
+          <div className="space-y-1.5 ml-1">
+            <div className="flex items-center gap-2"><Crosshair className="w-3.5 h-3.5 text-green-400 shrink-0" /> <span><span className="text-green-300">Shoot Rifle</span> — Fires at flushed game</span></div>
+            <div className="flex items-center gap-2"><Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" /> <span><span className="text-green-300">Light Fire</span> — Strikes flint to start a fire</span></div>
+            <div className="flex items-center gap-2"><Utensils className="w-3.5 h-3.5 text-yellow-400 shrink-0" /> <span><span className="text-green-300">Cook Meat</span> — Roasts raw game over the fire</span></div>
+            <div className="flex items-center gap-2"><Feather className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span><span className="text-green-300">Apply Herbs</span> — Treats wounds with poultices</span></div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "PVT. BROWN — THE LEGS",
+      icon: <Users className="w-10 h-10 text-blue-400" />,
+      content: (
+        <div className="space-y-3 text-sm leading-relaxed">
+          <div className="flex items-start gap-3 border border-blue-500/30 bg-blue-900/10 p-3 rounded">
+            <div className="shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5 text-blue-400" />
+            </div>
+            <div>
+              <span className="font-bold text-blue-400">Shot through both arms</span> — he cannot grip, carry, or use his hands.
+              He can only use his <span className="text-green-300 font-bold">legs and feet</span>.
+            </div>
+          </div>
+          <div className="space-y-1.5 ml-1">
+            <div className="flex items-center gap-2"><Target className="w-3.5 h-3.5 text-red-400 shrink-0" /> <span><span className="text-green-300">Flush Game</span> — Kicks brush to scare out game</span></div>
+            <div className="flex items-center gap-2"><Trees className="w-3.5 h-3.5 text-green-600 shrink-0" /> <span><span className="text-green-300">Kick Wood</span> — Breaks branches with his feet</span></div>
+            <div className="flex items-center gap-2"><Droplets className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span><span className="text-green-300">Fetch Water</span> — Carries a hat to the creek by mouth</span></div>
+            <div className="flex items-center gap-2"><Eye className="w-3.5 h-3.5 text-purple-400 shrink-0" /> <span><span className="text-green-300">Scout Area</span> — Walks the perimeter for resources</span></div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "TOGETHER THEY SURVIVE",
+      icon: <Heart className="w-10 h-10 text-red-400" />,
+      content: (
+        <div className="space-y-3 text-sm leading-relaxed">
+          <p>
+            Neither man can survive alone. <span className="text-yellow-400">Brown flushes the game, Benham shoots it.</span>{" "}
+            <span className="text-yellow-400">Brown fetches water, Benham cooks the food.</span>
+          </p>
+          <div className="space-y-1.5 ml-1">
+            <div className="flex items-center gap-2"><Utensils className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> <span><span className="text-cyan-300">Share Food</span> — Split rations between both men</span></div>
+            <div className="flex items-center gap-2"><Tent className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span><span className="text-blue-300">Build Shelter</span> — Reduces weather damage at night</span></div>
+            <div className="flex items-center gap-2"><Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" /> <span><span className="text-orange-300">Signal Fire</span> — Boosts rescue chance significantly</span></div>
+            <div className="flex items-center gap-2"><MessageCircle className="w-3.5 h-3.5 text-purple-400 shrink-0" /> <span><span className="text-purple-300">Talk</span> — Boosts morale to keep fighting</span></div>
+          </div>
+          <p className="text-xs opacity-60 mt-2 border-t border-gray-700 pt-2">
+            Keep both men fed, healthy, and hopeful. Build signal fires to attract rescue. Survive long enough, and a passing flatboat will find you.
+          </p>
+        </div>
+      ),
+    },
+  ];
+
+  const current = steps[step];
+  const isLast = step === steps.length - 1;
+
+  return (
+    <div className="absolute inset-0 z-40 bg-black/95 flex items-center justify-center">
+      <div className="max-w-lg w-full mx-4">
+        {/* Step dots */}
+        <div className="flex justify-center gap-2 mb-4">
+          {steps.map((_, i) => (
+            <div
+              key={i}
+              className={`w-2 h-2 rounded-full transition-all ${
+                i === step ? "bg-[#33ff00] scale-125" : i < step ? "bg-[#33ff00]/40" : "bg-gray-700"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className={`${CRT_STYLES.panel}`}>
+          <div className="flex items-center gap-3 mb-4 pb-3 border-b border-[#33ff00]/30">
+            {current.icon}
+            <h3 className="text-xl font-bold tracking-wider">{current.title}</h3>
+          </div>
+
+          <div className="mb-6 min-h-[180px]">{current.content}</div>
+
+          <div className="flex justify-between items-center">
+            {step > 0 ? (
+              <button
+                className="text-xs border border-[#33ff00]/40 text-[#33ff00]/60 px-3 py-1.5 hover:bg-[#33ff00]/10 transition-all cursor-pointer uppercase tracking-wider"
+                onClick={() => setStep((s) => s - 1)}
+              >
+                ← Back
+              </button>
+            ) : (
+              <div />
+            )}
+            {isLast ? (
+              <button
+                className={`${CRT_STYLES.btn} animate-pulse`}
+                onClick={() => {
+                  SFX.click();
+                  onDismiss();
+                }}
+              >
+                BEGIN SURVIVAL
+              </button>
+            ) : (
+              <button
+                className={CRT_STYLES.btn}
+                onClick={() => {
+                  SFX.click();
+                  setStep((s) => s + 1);
+                }}
+              >
+                NEXT →
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /* ===================================================================
    SCENE: SURVIVAL MODE (Main Game Loop)
@@ -599,6 +798,7 @@ const SurvivalScene = ({
   } = survivors;
 
   const [showJournal, setShowJournal] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(true);
   const weatherData = WEATHER_EFFECTS[weather] || WEATHER_EFFECTS.clear;
   const historicalFact = HISTORICAL_FACTS.find((f) => f.day === daysSurvived);
 
@@ -616,59 +816,62 @@ const SurvivalScene = ({
         />
       )}
 
+      {/* Tutorial overlay */}
+      {showTutorial && <SurvivalTutorial onDismiss={() => setShowTutorial(false)} />}
+
       {/* Journal overlay */}
       {showJournal && (
         <JournalPanel journal={journal} onClose={() => setShowJournal(false)} />
       )}
 
       {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#001100] border-b-2 border-[#33ff00] shrink-0">
-        <div className="flex items-center gap-4">
-          <span className="text-lg font-bold">DAY {daysSurvived + 1}</span>
-          <span className="text-sm flex items-center gap-1">
-            <Sun className="w-4 h-4 text-yellow-400" />
-            {daylight}h light
+      <div className="flex items-center justify-between px-4 py-1.5 bg-[#060e06] border-b border-[#33ff00]/40 shrink-0">
+        <div className="flex items-center gap-5">
+          <span className="text-sm font-bold tracking-wider">DAY {daysSurvived + 1}</span>
+          <span className="text-xs flex items-center gap-1 opacity-80">
+            <Sun className="w-3.5 h-3.5 text-yellow-400" />
+            {daylight}h remaining
           </span>
-          <span className="text-sm">{weatherData.icon} {weatherData.label}</span>
+          <span className="text-xs opacity-70">{weatherData.icon} {weatherData.label}</span>
         </div>
         <div className="flex items-center gap-4">
-          <div className="text-sm flex items-center gap-1">
-            <Compass className="w-4 h-4" />
+          <div className="text-xs flex items-center gap-1 opacity-80">
+            <Compass className="w-3.5 h-3.5" />
             Rescue: <span className={rescueProgress > 70 ? "text-green-300 font-bold" : ""}>{Math.round(rescueProgress)}%</span>
           </div>
           {shelterBuilt && (
-            <span className="text-xs flex items-center gap-1 text-blue-400">
+            <span className="text-[10px] flex items-center gap-1 text-blue-400/80">
               <Tent className="w-3 h-3" /> Shelter
             </span>
           )}
           {signalFireLit && (
-            <span className="text-xs flex items-center gap-1 text-orange-400 animate-pulse">
+            <span className="text-[10px] flex items-center gap-1 text-orange-400 animate-pulse">
               <Flame className="w-3 h-3" /> Signal
             </span>
           )}
           <button
-            className="text-xs border border-[#33ff00] px-2 py-1 hover:bg-[#33ff00] hover:text-black cursor-pointer"
+            className="text-[10px] border border-[#33ff00]/40 px-2 py-0.5 hover:bg-[#33ff00] hover:text-black cursor-pointer transition-all tracking-wider uppercase"
             onClick={() => setShowJournal(true)}
           >
-            📖 JOURNAL
+            Journal
           </button>
         </div>
       </div>
 
       {/* Main area */}
-      <div className="flex-grow flex p-3 gap-3 overflow-hidden">
+      <div className="flex-grow flex p-2 gap-2 overflow-hidden">
         {/* Left column: Character cards */}
-        <div className="w-56 flex flex-col gap-2 shrink-0 overflow-y-auto">
+        <div className="w-52 flex flex-col gap-1.5 shrink-0 overflow-y-auto">
           {/* Benham Card */}
-          <div className={`${CRT_STYLES.panel} p-3`}>
-            <div className="flex items-center gap-2 border-b border-[#33ff00]/40 pb-2 mb-2">
-              <Crosshair className="w-5 h-5" />
+          <div className="border border-[#33ff00]/30 bg-[#0a140a]/90 p-2.5">
+            <div className="flex items-center gap-2 border-b border-[#33ff00]/20 pb-1.5 mb-2">
+              <Crosshair className="w-4 h-4 opacity-70" />
               <div>
-                <h3 className="text-sm font-bold leading-tight">
+                <h3 className="text-xs font-bold leading-tight tracking-wide">
                   {CHARACTERS.BENHAM.name}
                 </h3>
-                <div className="text-[10px] text-green-400/70">
-                  {CHARACTERS.BENHAM.role} — Arms Only
+                <div className="text-[9px] text-[#33ff00]/50 uppercase tracking-wider">
+                  Arms Only
                 </div>
               </div>
             </div>
@@ -676,34 +879,34 @@ const SurvivalScene = ({
               label="Health"
               value={benham.health}
               max={100}
-              icon={<Heart className="w-3 h-3" />}
+              icon={<Heart className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Hunger"
               value={benham.hunger}
               max={100}
               color="bg-yellow-500"
-              icon={<Utensils className="w-3 h-3" />}
+              icon={<Utensils className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Morale"
               value={benham.morale}
               max={100}
               color="bg-blue-400"
-              icon={<Sparkles className="w-3 h-3" />}
+              icon={<Sparkles className="w-2.5 h-2.5" />}
             />
           </div>
 
           {/* Brown Card */}
-          <div className={`${CRT_STYLES.panel} p-3`}>
-            <div className="flex items-center gap-2 border-b border-[#33ff00]/40 pb-2 mb-2">
-              <Users className="w-5 h-5" />
+          <div className="border border-[#33ff00]/30 bg-[#0a140a]/90 p-2.5">
+            <div className="flex items-center gap-2 border-b border-[#33ff00]/20 pb-1.5 mb-2">
+              <Users className="w-4 h-4 opacity-70" />
               <div>
-                <h3 className="text-sm font-bold leading-tight">
+                <h3 className="text-xs font-bold leading-tight tracking-wide">
                   {CHARACTERS.BROWN.name}
                 </h3>
-                <div className="text-[10px] text-green-400/70">
-                  {CHARACTERS.BROWN.role} — Legs Only
+                <div className="text-[9px] text-[#33ff00]/50 uppercase tracking-wider">
+                  Legs Only
                 </div>
               </div>
             </div>
@@ -711,30 +914,30 @@ const SurvivalScene = ({
               label="Health"
               value={brown.health}
               max={100}
-              icon={<Heart className="w-3 h-3" />}
+              icon={<Heart className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Hunger"
               value={brown.hunger}
               max={100}
               color="bg-yellow-500"
-              icon={<Utensils className="w-3 h-3" />}
+              icon={<Utensils className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Morale"
               value={brown.morale}
               max={100}
               color="bg-blue-400"
-              icon={<Sparkles className="w-3 h-3" />}
+              icon={<Sparkles className="w-2.5 h-2.5" />}
             />
           </div>
 
           {/* Rescue progress */}
-          <div className={`${CRT_STYLES.panel} p-3`}>
-            <div className="text-xs text-center mb-1 uppercase font-bold">
+          <div className="border border-[#33ff00]/30 bg-[#0a140a]/90 p-2.5">
+            <div className="text-[10px] text-center mb-1 uppercase tracking-wider font-bold opacity-80">
               Rescue Progress
             </div>
-            <div className="h-4 w-full border border-[#33ff00] bg-[#002200]">
+            <div className="h-3 w-full border border-[#33ff00]/30 bg-[#001100] overflow-hidden">
               <div
                 className={`h-full transition-all duration-1000 ${
                   rescueProgress > 70
@@ -744,7 +947,7 @@ const SurvivalScene = ({
                 style={{ width: `${Math.min(100, rescueProgress)}%` }}
               />
             </div>
-            <div className="text-center text-xs mt-1">
+            <div className="text-center text-[10px] mt-1 opacity-70">
               {Math.round(rescueProgress)}%
             </div>
           </div>
@@ -752,14 +955,14 @@ const SurvivalScene = ({
 
         {/* Center: Camp Visualization */}
         <div
-          className={`${CRT_STYLES.panel} flex-grow relative bg-[#000800] overflow-hidden`}
+          className="flex-grow relative overflow-hidden border border-[#33ff00]/20"
           style={{
             backgroundColor:
               daylight > 8
-                ? "#000a00"
+                ? "#050a05"
                 : daylight > 4
-                ? "#000600"
-                : "#000300",
+                ? "#030603"
+                : "#020302",
           }}
         >
           {/* Daylight visual */}
@@ -767,26 +970,26 @@ const SurvivalScene = ({
             className="absolute inset-0 transition-all duration-1000"
             style={{
               background: `radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,${
-                1 - daylight / 12
+                1 - daylight / 14
               }) 100%)`,
             }}
           />
 
           {/* Weather text */}
-          <div className="absolute top-3 left-3 text-xs opacity-60">
+          <div className="absolute top-2 left-2 text-[10px] opacity-40 italic tracking-wide">
             {weatherData.description}
           </div>
 
           {/* Daylight meter */}
-          <div className="absolute top-3 right-3 flex items-center gap-2 border border-[#33ff00]/40 px-2 py-1 bg-black/60">
+          <div className="absolute top-2 right-2 flex items-center gap-1.5 border border-[#33ff00]/20 px-2 py-0.5 bg-black/50 text-xs">
             {daylight > 6 ? (
-              <Sun className="w-4 h-4 text-yellow-400" />
+              <Sun className="w-3 h-3 text-yellow-400" />
             ) : daylight > 0 ? (
-              <Sun className="w-4 h-4 text-orange-400" />
+              <Sun className="w-3 h-3 text-orange-400" />
             ) : (
-              <Moon className="w-4 h-4 text-blue-400" />
+              <Moon className="w-3 h-3 text-blue-400" />
             )}
-            <span className={`text-sm ${daylight <= 2 ? "text-red-400 animate-pulse" : ""}`}>
+            <span className={`${daylight <= 2 ? "text-red-400 animate-pulse" : "opacity-80"}`}>
               {daylight}h
             </span>
           </div>
@@ -861,39 +1064,39 @@ const SurvivalScene = ({
             </div>
 
             {/* Inventory display */}
-            <div className="absolute bottom-2 left-2 p-2 bg-black/80 border border-green-900/60 text-[10px] space-y-0.5">
-              <div className="font-bold text-xs mb-1 border-b border-green-900 pb-1">
-                INVENTORY
+            <div className="absolute bottom-2 left-2 p-2 bg-black/70 border border-[#33ff00]/15 text-[9px] space-y-0.5">
+              <div className="font-bold text-[10px] mb-1 border-b border-[#33ff00]/15 pb-1 uppercase tracking-wider opacity-70">
+                Inventory
               </div>
-              <div className="flex justify-between gap-4">
-                <span>🔫 Bullets:</span>
-                <span className={inventory.bullets <= 1 ? "text-red-400" : ""}>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Bullets</span>
+                <span className={inventory.bullets <= 1 ? "text-red-400 font-bold" : ""}>
                   {inventory.bullets}
                 </span>
               </div>
-              <div className="flex justify-between gap-4">
-                <span>🥩 Raw Meat:</span>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Raw Meat</span>
                 <span>{inventory.rawMeat}</span>
               </div>
-              <div className="flex justify-between gap-4">
-                <span>🍖 Cooked:</span>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Cooked</span>
                 <span>{inventory.cookedMeat}</span>
               </div>
-              <div className="flex justify-between gap-4">
-                <span>💧 Water:</span>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Water</span>
                 <span>{inventory.water}</span>
               </div>
-              <div className="flex justify-between gap-4">
-                <span>🌿 Herbs:</span>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Herbs</span>
                 <span>{inventory.herbs}</span>
               </div>
-              <div className="flex justify-between gap-4">
-                <span>🪵 Wood:</span>
+              <div className="flex justify-between gap-3">
+                <span className="opacity-60">Wood</span>
                 <span>{inventory.wood}</span>
               </div>
               {inventory.bark > 0 && (
-                <div className="flex justify-between gap-4">
-                  <span>🌲 Bark:</span>
+                <div className="flex justify-between gap-3">
+                  <span className="opacity-60">Bark</span>
                   <span>{inventory.bark}</span>
                 </div>
               )}
@@ -902,14 +1105,14 @@ const SurvivalScene = ({
         </div>
 
         {/* Right column: Action Menu */}
-        <div className="w-52 flex flex-col gap-1 shrink-0 overflow-y-auto">
-          <div className="bg-[#33ff00] text-black text-center font-bold py-1 text-sm">
-            ACTIONS
+        <div className="w-48 flex flex-col gap-0.5 shrink-0 overflow-y-auto">
+          <div className="bg-[#33ff00]/90 text-black text-center font-bold py-1 text-[10px] uppercase tracking-[0.2em]">
+            Actions
           </div>
 
           {/* Brown Actions */}
-          <p className="text-[10px] text-center border-b border-gray-800 pb-1 mt-1 opacity-70">
-            BROWN (LEGS)
+          <p className="text-[9px] text-center border-b border-[#33ff00]/15 pb-0.5 mt-1 opacity-50 uppercase tracking-wider">
+            Brown — Legs
           </p>
           <ActionButton
             label="FLUSH GAME"
@@ -938,8 +1141,8 @@ const SurvivalScene = ({
           />
 
           {/* Benham Actions */}
-          <p className="text-[10px] text-center border-b border-gray-800 pb-1 mt-2 opacity-70">
-            BENHAM (ARMS)
+          <p className="text-[9px] text-center border-b border-[#33ff00]/15 pb-0.5 mt-1.5 opacity-50 uppercase tracking-wider">
+            Benham — Arms
           </p>
           <ActionButton
             label="SHOOT RIFLE"
@@ -971,8 +1174,8 @@ const SurvivalScene = ({
           />
 
           {/* Joint Actions */}
-          <p className="text-[10px] text-center border-b border-gray-800 pb-1 mt-2 opacity-70">
-            TOGETHER
+          <p className="text-[9px] text-center border-b border-[#33ff00]/15 pb-0.5 mt-1.5 opacity-50 uppercase tracking-wider">
+            Together
           </p>
           <ActionButton
             label="SHARE FOOD"
@@ -1015,16 +1218,16 @@ const SurvivalScene = ({
             icon={<MessageCircle className="w-3 h-3" />}
           />
 
-          <div className="mt-auto pt-2">
+          <div className="mt-auto pt-1.5">
             <button
-              className={`${CRT_STYLES.btnDanger} w-full text-sm py-2`}
+              className="w-full text-[10px] py-1.5 bg-[#0a0000] border border-red-600/50 text-red-500 hover:bg-red-600 hover:text-black transition-all duration-150 uppercase tracking-widest active:translate-y-0.5 cursor-pointer"
               onClick={() => {
                 SFX.endDay();
                 onEndDay();
               }}
             >
-              <span className="flex items-center justify-center gap-2">
-                <Moon className="w-4 h-4" /> END DAY
+              <span className="flex items-center justify-center gap-1.5">
+                <Moon className="w-3 h-3" /> End Day
               </span>
             </button>
           </div>
@@ -1045,24 +1248,24 @@ const ActionButton = ({
   icon,
 }) => {
   const accentColors = {
-    cyan: "border-cyan-500 text-cyan-400 hover:bg-cyan-500",
-    blue: "border-blue-500 text-blue-400 hover:bg-blue-500",
-    orange: "border-orange-500 text-orange-400 hover:bg-orange-500",
-    green: "border-green-500 text-green-400 hover:bg-green-500",
-    purple: "border-purple-400 text-purple-400 hover:bg-purple-400",
+    cyan: "border-cyan-600/50 text-cyan-400 hover:bg-cyan-600",
+    blue: "border-blue-600/50 text-blue-400 hover:bg-blue-600",
+    orange: "border-orange-600/50 text-orange-400 hover:bg-orange-600",
+    green: "border-green-600/50 text-green-400 hover:bg-green-600",
+    purple: "border-purple-500/50 text-purple-400 hover:bg-purple-500",
   };
 
   return (
     <button
-      className={`w-full text-[11px] py-1 px-2 border-2 bg-[#001100] transition-all uppercase tracking-wider active:translate-y-0.5 flex items-center justify-between gap-1 cursor-pointer
+      className={`w-full text-[10px] py-1 px-2 border bg-[#001100] transition-all duration-100 uppercase tracking-wider active:translate-y-0.5 flex items-center justify-between gap-1 cursor-pointer
         ${
           accent
             ? accentColors[accent]
-            : "border-[#33ff00] text-[#33ff00] hover:bg-[#33ff00]"
+            : "border-[#33ff00]/40 text-[#33ff00] hover:bg-[#33ff00]"
         }
         ${highlight ? "animate-pulse border-red-500 text-red-400 hover:bg-red-500" : ""}
         hover:text-black
-        disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-[#001100] disabled:hover:text-current`}
+        disabled:opacity-20 disabled:cursor-not-allowed disabled:hover:bg-[#001100] disabled:hover:text-current`}
       onClick={onClick}
       disabled={disabled}
     >
@@ -1070,7 +1273,7 @@ const ActionButton = ({
         {icon}
         {label}
       </span>
-      <span className="opacity-50 text-[9px]">{cost}</span>
+      <span className="opacity-40 text-[8px]">{cost}</span>
     </button>
   );
 };
@@ -1079,33 +1282,33 @@ const ActionButton = ({
    SCENE: GAME OVER
    =================================================================== */
 const GameOverScene = ({ stats }) => (
-  <div className="flex flex-col items-center justify-center h-full text-center p-8 z-10">
-    <Skull className="w-24 h-24 mb-4 text-red-600" />
-    <h1 className="text-6xl text-red-600 font-bold mb-4">
+  <div className="flex flex-col items-center justify-center h-full text-center p-8 z-10 vignette">
+    <Skull className="w-16 h-16 mb-3 text-red-600/80" />
+    <h1 className="text-5xl text-red-600 font-bold mb-2 tracking-tight">
       DIED IN THE WILDERNESS
     </h1>
-    <p className="text-xl mb-6 max-w-xl opacity-80">
+    <div className="w-24 h-px bg-red-600/30 mx-auto mb-4" />
+    <p className="text-sm mb-6 max-w-md opacity-70 leading-relaxed">
       Benham and Brown could not survive their wounds.
-      <br />
       The Ohio frontier claims two more souls.
     </p>
 
-    <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-sm`}>
-      <h3 className="text-center font-bold mb-3 border-b border-[#33ff00] pb-2">
+    <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-xs`}>
+      <h3 className="text-center font-bold mb-3 border-b border-[#33ff00]/30 pb-2 text-xs tracking-wider">
         FINAL RECORD
       </h3>
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <span>Days Survived:</span>
+      <div className="grid grid-cols-2 gap-1.5 text-xs">
+        <span className="opacity-60">Days Survived</span>
         <span className="text-right">{stats.totalDays}</span>
-        <span>Turkeys Shot:</span>
+        <span className="opacity-60">Turkeys Shot</span>
         <span className="text-right">{stats.turkeysKilled}</span>
-        <span>Shots Fired:</span>
+        <span className="opacity-60">Shots Fired</span>
         <span className="text-right">{stats.shotsFired}</span>
-        <span>Meals Cooked:</span>
+        <span className="opacity-60">Meals Cooked</span>
         <span className="text-right">{stats.mealsCooked}</span>
-        <span>Fires Lit:</span>
+        <span className="opacity-60">Fires Lit</span>
         <span className="text-right">{stats.firesLit}</span>
-        <span>Water Fetched:</span>
+        <span className="opacity-60">Water Fetched</span>
         <span className="text-right">{stats.waterFetched}</span>
       </div>
     </div>
@@ -1123,53 +1326,51 @@ const GameOverScene = ({ stats }) => (
    SCENE: VICTORY
    =================================================================== */
 const VictoryScene = ({ stats }) => (
-  <div className="flex flex-col items-center justify-center h-full text-center p-8 z-10">
-    <Ship className="w-20 h-20 mb-4 text-blue-400 animate-bounce" />
-    <h1 className="text-6xl text-blue-400 font-bold mb-4 animate-glow-pulse">
+  <div className="flex flex-col items-center justify-center h-full text-center p-8 z-10 vignette">
+    <Ship className="w-14 h-14 mb-3 text-blue-400 animate-bounce" />
+    <h1 className="text-5xl text-blue-400 font-bold mb-2 animate-glow-pulse tracking-tight">
       RESCUED!
     </h1>
-    <p className="text-lg mb-6 max-w-xl leading-relaxed">
-      A passing flatboat spots your fire and pulls ashore. You are brought to
-      safety.
-      <br />
-      <br />
-      <span className="text-yellow-400">
-        Captain Robert Benham
-      </span>{" "}
-      recovered and settled near Cincinnati. He lived to old age as a respected
-      frontier leader.
-      <br />
-      <br />
-      <span className="text-yellow-400">
-        Private Basil Brown
-      </span>{" "}
-      recovered full use of his arms and lived a long life. Their partnership
-      became a frontier legend.
+    <div className="w-24 h-px bg-blue-400/30 mx-auto mb-5" />
+    <p className="text-sm mb-4 max-w-md leading-relaxed opacity-90">
+      A passing flatboat spots your fire and pulls ashore. You are brought to safety.
     </p>
+    <div className="max-w-md text-xs leading-relaxed mb-6 space-y-2 opacity-80">
+      <p>
+        <span className="text-yellow-400 font-bold">Captain Robert Benham</span>{" "}
+        recovered and settled near Cincinnati. He lived to old age as a respected
+        frontier leader.
+      </p>
+      <p>
+        <span className="text-yellow-400 font-bold">Private Basil Brown</span>{" "}
+        recovered full use of his arms and lived a long life. Their partnership
+        became a frontier legend.
+      </p>
+    </div>
 
-    <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-sm`}>
-      <h3 className="text-center font-bold mb-3 border-b border-[#33ff00] pb-2">
+    <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-xs`}>
+      <h3 className="text-center font-bold mb-3 border-b border-[#33ff00]/30 pb-2 text-xs tracking-wider">
         SURVIVAL RECORD
       </h3>
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <span>Days Survived:</span>
+      <div className="grid grid-cols-2 gap-1.5 text-xs">
+        <span className="opacity-60">Days Survived</span>
         <span className="text-right font-bold text-green-300">
           {stats.totalDays}
         </span>
-        <span>Turkeys Shot:</span>
+        <span className="opacity-60">Turkeys Shot</span>
         <span className="text-right">{stats.turkeysKilled}</span>
-        <span>Accuracy:</span>
+        <span className="opacity-60">Accuracy</span>
         <span className="text-right">
           {stats.shotsFired > 0
             ? Math.round((stats.turkeysKilled / stats.shotsFired) * 100)
             : 0}
           %
         </span>
-        <span>Meals Cooked:</span>
+        <span className="opacity-60">Meals Cooked</span>
         <span className="text-right">{stats.mealsCooked}</span>
-        <span>Fires Lit:</span>
+        <span className="opacity-60">Fires Lit</span>
         <span className="text-right">{stats.firesLit}</span>
-        <span>Water Fetched:</span>
+        <span className="opacity-60">Water Fetched</span>
         <span className="text-right">{stats.waterFetched}</span>
       </div>
     </div>
@@ -1224,10 +1425,10 @@ export default function RogersDefeatGame() {
             document.documentElement.requestFullscreen?.();
           }
         }}
-        className="absolute top-3 right-3 z-50 p-1.5 border border-[#33ff00] hover:bg-[#33ff00] hover:text-black opacity-40 hover:opacity-100 transition-opacity cursor-pointer"
+        className="absolute top-2 right-2 z-50 p-1 border border-[#33ff00]/30 hover:bg-[#33ff00] hover:text-black opacity-30 hover:opacity-100 transition-all cursor-pointer"
         title="Toggle Fullscreen"
       >
-        <Maximize className="w-5 h-5" />
+        <Maximize className="w-4 h-4" />
       </button>
 
       {/* Toast */}
