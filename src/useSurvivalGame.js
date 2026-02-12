@@ -77,6 +77,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
             break;
           }
           next.brown.hunger += 5;
+          next.brown.thirst += 3;
           const flushChance = 0.6 + weatherMod.flushMod;
           if (Math.random() < flushChance) {
             next.gameSpotted = true;
@@ -133,6 +134,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
             break;
           }
           next.brown.hunger += 5;
+          next.brown.thirst += 3;
           const woodAmt = 2 + Math.floor(Math.random() * 3);
           next.inventory.wood += woodAmt;
           msg = `🪵 Brown kicks driftwood into a pile. (+${woodAmt} wood)`;
@@ -148,6 +150,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           }
           next.brown.health -= 3;
           next.brown.hunger += 8;
+          next.brown.thirst += 5;
           const waterAmt = 3 + Math.floor(Math.random() * 3);
           next.inventory.water += waterAmt;
           msg = `💧 Brown carries water in Benham's hat. (+${waterAmt} water)`;
@@ -163,6 +166,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
             break;
           }
           next.brown.hunger += 6;
+          next.brown.thirst += 4;
           // Scouting can find various things or spot rescue
           const roll = Math.random();
           if (roll < 0.2) {
@@ -180,6 +184,59 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           } else {
             msg = "Brown scouts the area but finds nothing useful.";
           }
+          break;
+        }
+
+        case "SEARCH_BODIES": {
+          cost = 4;
+          if (next.daylight < cost) {
+            msg = "Not enough daylight!";
+            break;
+          }
+          if (next.daysSurvived >= 3) {
+            msg = "Too dangerous — the enemy may have returned to the battlefield.";
+            break;
+          }
+          if (next.bodiesSearched >= 3) {
+            msg = "The battlefield has been thoroughly searched.";
+            break;
+          }
+
+          next.brown.hunger += 8;
+          next.brown.thirst += 5;
+          next.brown.morale = Math.max(0, next.brown.morale - 5);
+          next.benham.morale = Math.max(0, next.benham.morale - 3);
+
+          const searchRoll = Math.random();
+          if (searchRoll < 0.12) {
+            next.brown.health -= 5;
+            next.benham.morale = Math.max(0, next.benham.morale - 10);
+            next.brown.morale = Math.max(0, next.brown.morale - 10);
+            msg = "⚠ Brown hears a war party near the bodies and barely escapes!";
+            sfx = "alert";
+          } else {
+            const foundBullets = 1 + Math.floor(Math.random() * 3);
+            next.inventory.bullets += foundBullets;
+            let extras = [];
+            if (Math.random() < 0.5) {
+              const w = 1 + Math.floor(Math.random() * 2);
+              next.inventory.water += w;
+              extras.push(`${w} water`);
+            }
+            if (Math.random() < 0.3) {
+              next.inventory.herbs += 1;
+              extras.push("medical supplies");
+            }
+            if (Math.random() < 0.3) {
+              next.inventory.rawMeat += 1;
+              extras.push("rations");
+            }
+            const extraStr = extras.length > 0 ? `, ${extras.join(", ")}` : "";
+            msg = `Brown searches a fallen soldier... Found ${foundBullets} musket balls${extraStr}.`;
+            sfx = "gather";
+            addToJournal(`Day ${next.daysSurvived + 1}: Searched fallen comrades. Found supplies.`);
+          }
+          next.bodiesSearched++;
           break;
         }
 
@@ -233,27 +290,35 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
 
         case "SHARE_MEAL": {
           cost = 1;
-          if (next.inventory.cookedMeat > 0) {
-            next.inventory.cookedMeat--;
-            next.benham.hunger = Math.max(0, next.benham.hunger - 35);
-            next.brown.hunger = Math.max(0, next.brown.hunger - 35);
-            next.benham.health = Math.min(100, next.benham.health + 5);
-            next.brown.health = Math.min(100, next.brown.health + 5);
-            next.benham.morale = Math.min(100, next.benham.morale + 5);
-            next.brown.morale = Math.min(100, next.brown.morale + 5);
-            msg = "🍖 They share the cooked meat. Strength returns.";
-            sfx = "eat";
-          } else if (next.inventory.water > 0) {
-            next.inventory.water--;
-            next.benham.health = Math.min(100, next.benham.health + 2);
-            next.brown.health = Math.min(100, next.brown.health + 2);
-            next.benham.hunger = Math.max(0, next.benham.hunger - 5);
-            next.brown.hunger = Math.max(0, next.brown.hunger - 5);
-            msg = "💧 They share water from the hat.";
-            sfx = "water";
-          } else {
-            msg = "Nothing to eat or drink...";
+          if (next.inventory.cookedMeat <= 0) {
+            msg = "No cooked meat to eat!";
+            break;
           }
+          next.inventory.cookedMeat--;
+          next.benham.hunger = Math.max(0, next.benham.hunger - 35);
+          next.brown.hunger = Math.max(0, next.brown.hunger - 35);
+          next.benham.health = Math.min(100, next.benham.health + 5);
+          next.brown.health = Math.min(100, next.brown.health + 5);
+          next.benham.morale = Math.min(100, next.benham.morale + 5);
+          next.brown.morale = Math.min(100, next.brown.morale + 5);
+          msg = "🍖 They share the cooked meat. Strength returns.";
+          sfx = "eat";
+          break;
+        }
+
+        case "DRINK_WATER": {
+          cost = 1;
+          if (next.inventory.water <= 0) {
+            msg = "No water to drink!";
+            break;
+          }
+          next.inventory.water--;
+          next.benham.thirst = Math.max(0, next.benham.thirst - 30);
+          next.brown.thirst = Math.max(0, next.brown.thirst - 30);
+          next.benham.health = Math.min(100, next.benham.health + 2);
+          next.brown.health = Math.min(100, next.brown.health + 2);
+          msg = "💧 They share water from the hat. Thirst eased.";
+          sfx = "water";
           break;
         }
 
@@ -339,12 +404,13 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           next.benham.morale = Math.min(100, next.benham.morale + 12);
           next.brown.morale = Math.min(100, next.brown.morale + 12);
           const topics = [
-            "They talk about home and family.",
-            "Benham tells a story about a bear hunt.",
-            "Brown speaks of his sweetheart back east.",
+            "They talk about home and family back east.",
+            "Benham tells of hunting bear in the Virginia mountains.",
+            "Brown speaks of his sweetheart waiting in Pennsylvania.",
             "They argue about the best tobacco — then laugh.",
-            "They plan what they'll eat when they get home.",
+            "They plan what they'll eat when they reach the settlements.",
             "They recall their fallen comrades with heavy hearts.",
+            "Benham speaks of the Kentucky land he hopes to settle one day.",
           ];
           msg = `💬 ${topics[Math.floor(Math.random() * topics.length)]}`;
           break;
@@ -394,6 +460,15 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
       next.benham.hunger += 15;
       next.brown.hunger += 15;
 
+      // Thirst accumulation — dehydration is faster in clear/hot weather
+      const thirstRate = next.weather === "rain" ? 8 : next.weather === "cold" ? 10 : 12;
+      next.benham.thirst += thirstRate;
+      next.brown.thirst += thirstRate;
+      // Rain provides a tiny bit of water relief
+      if (next.weather === "rain") {
+        eventLog.push("The rain lets them catch a little water.");
+      }
+
       // Shelter reduces health loss from weather
       const shelterMod = next.shelterBuilt ? 0.5 : 1.0;
       next.benham.health -= Math.round(weather.healthDrain * shelterMod);
@@ -421,6 +496,22 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
         eventLog.push("Brown is starving. He grows weaker.");
       }
 
+      // Dehydration damage
+      if (next.benham.thirst >= 80) {
+        const dehydrationDmg = next.benham.thirst >= 100 ? 10 : 5;
+        next.benham.health -= dehydrationDmg;
+        eventLog.push(next.benham.thirst >= 100
+          ? "Benham is severely dehydrated. His body is failing."
+          : "Benham's mouth is parched. Dehydration weakens him.");
+      }
+      if (next.brown.thirst >= 80) {
+        const dehydrationDmg = next.brown.thirst >= 100 ? 10 : 5;
+        next.brown.health -= dehydrationDmg;
+        eventLog.push(next.brown.thirst >= 100
+          ? "Brown is severely dehydrated. He can barely stand."
+          : "Brown's lips are cracked and dry. He needs water.");
+      }
+
       // Morale decay
       next.benham.morale = Math.max(0, next.benham.morale - 5);
       next.brown.morale = Math.max(0, next.brown.morale - 5);
@@ -440,6 +531,8 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
       next.brown.health = Math.max(0, Math.min(100, next.brown.health));
       next.benham.hunger = Math.min(100, Math.max(0, next.benham.hunger));
       next.brown.hunger = Math.min(100, Math.max(0, next.brown.hunger));
+      next.benham.thirst = Math.min(100, Math.max(0, next.benham.thirst));
+      next.brown.thirst = Math.min(100, Math.max(0, next.brown.thirst));
       next.benham.morale = Math.max(0, Math.min(100, next.benham.morale));
       next.brown.morale = Math.max(0, Math.min(100, next.brown.morale));
 

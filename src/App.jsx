@@ -56,26 +56,27 @@ const AutoScaler = ({ children }) => {
    =================================================================== */
 const ProgressBar = ({ label, value, max, color = "bg-[#33ff00]", icon }) => {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const isInverse = label === "Hunger" || label === "Thirst"; // high = bad
   const isCritical = pct < 25;
-  const isDanger = label === "Hunger" ? pct > 75 : false;
+  const isDanger = isInverse ? pct > 75 : false;
 
   return (
-    <div className="w-full mb-1.5">
+    <div className="w-full mb-1">
       <div className="flex justify-between text-[10px] mb-0.5 uppercase tracking-wider opacity-90">
         <span className="flex items-center gap-1">
           {icon}
           {label}
         </span>
-        <span className={isDanger || (isCritical && label !== "Hunger") ? "text-red-400 font-bold" : ""}>
+        <span className={isDanger || (isCritical && !isInverse) ? "text-red-400 font-bold" : ""}>
           {Math.round(value)}/{max}
         </span>
       </div>
-      <div className="h-2 w-full border border-[#33ff00]/30 bg-[#001100] overflow-hidden">
+      <div className="h-1.5 w-full border border-[#33ff00]/30 bg-[#001100] overflow-hidden">
         <div
           className={`h-full transition-all duration-500 ${
             isDanger
               ? "bg-red-500 animate-pulse"
-              : isCritical && label !== "Hunger"
+              : isCritical && !isInverse
               ? "bg-red-500 animate-pulse"
               : color
           }`}
@@ -162,7 +163,7 @@ const WeatherOverlay = ({ weather }) => {
 
   if (weather === "fog") {
     return (
-      <div className="absolute inset-0 pointer-events-none z-20 bg-gray-300/10 backdrop-blur-[1px]" />
+      <div className="absolute inset-0 pointer-events-none z-20 bg-gray-400/15" />
     );
   }
 
@@ -195,7 +196,7 @@ const IntroScene = ({ onStart }) => {
       </p>
       <div className="text-base mb-10 max-w-xl leading-relaxed opacity-90">
         <TypewriterText
-          text={`${CONFIG.START_DATE}. The Ohio River.\n\nCaptain David Rogers is returning upriver with vital Spanish gunpowder for the Revolution. But Simon Girty and 130 warriors are waiting in the trees...\n\nTwo wounded soldiers must survive together — one who cannot walk, and one who cannot use his hands.`}
+          text={`${CONFIG.START_DATE}. The Ohio River.\n\nCaptain David Rogers is returning upriver with vital Spanish gunpowder for the Revolution. But Simon Girty and 130 Shawnee and Wyandot warriors are waiting in the trees along the Kentucky shore...\n\nTwo wounded soldiers must survive together — one who cannot walk, and one who cannot use his hands.`}
           speed={25}
           onComplete={() => setShowButton(true)}
         />
@@ -429,9 +430,9 @@ const AmbushScene = ({ onChoice }) => (
     <h2 className="text-5xl mb-2 font-bold tracking-tight">CONTACT!</h2>
     <div className="w-24 h-px bg-yellow-500/40 mx-auto mb-6" />
     <p className="text-base mb-8 max-w-2xl leading-relaxed opacity-90">
-      You spot a few canoes paddling near the mouth of the Licking River.
-      It looks like a small party. You could cut them off if you land on the
-      sandbar...
+      You spot a few canoes paddling near the mouth of the Licking River
+      on the Kentucky shore. It looks like a small party. You could cut
+      them off if you land on the sandbar...
     </p>
     <p className="text-yellow-400/70 text-xs mb-8 italic tracking-wide">
       This moment decided the fate of 70 men.
@@ -479,13 +480,13 @@ const DisasterScene = ({ onContinue }) => {
     {
       icon: <Skull className="w-20 h-20 text-red-500 animate-pulse" />,
       title: "AMBUSH!",
-      text: "As your boats hit the sandbar, 130 Shawnee and Wyandot warriors erupt from the treeline. Crossfire shreds the company. Captain Rogers is killed. The gunpowder is lost.",
+      text: "As your boats hit the sandbar on the Kentucky shore, 130 Shawnee and Wyandot warriors erupt from the treeline. Crossfire shreds the company. Captain Rogers is killed. The gunpowder is lost.",
       color: "text-red-500",
     },
     {
       icon: <Users className="w-20 h-20 text-yellow-500" />,
       title: "THE SURVIVORS",
-      text: "In the chaos, two wounded soldiers crawl into the deep woods. Captain Robert Benham — shot through both hips, cannot walk. Private Basil Brown — shot through both arms, cannot use his hands.",
+      text: "In the chaos, two wounded soldiers crawl into the Kentucky woods south of the river. Captain Robert Benham — shot through both hips, cannot walk. Private Basil Brown — shot through both arms, cannot use his hands.",
       color: "text-yellow-500",
     },
     {
@@ -627,12 +628,15 @@ const SurvivalTutorial = ({ onDismiss }) => {
       content: (
         <div className="space-y-3 text-sm leading-relaxed">
           <p>
-            You control two wounded soldiers who must <span className="text-green-300 font-bold">work together</span> to survive
-            in the Ohio wilderness until rescue arrives.
+            You control two wounded soldiers stranded on the <span className="text-green-300 font-bold">Kentucky shore</span> who must work together to survive
+            until rescue arrives.
           </p>
           <p className="opacity-70">
             Each day gives you <span className="text-yellow-400">12 hours of daylight</span>. Every action costs time. 
             When the light is gone, you must end the day.
+          </p>
+          <p className="opacity-70">
+            Watch your <span className="text-cyan-300">thirst</span> — dehydration kills faster than hunger on the frontier.
           </p>
         </div>
       ),
@@ -679,6 +683,7 @@ const SurvivalTutorial = ({ onDismiss }) => {
             <div className="flex items-center gap-2"><Trees className="w-3.5 h-3.5 text-green-600 shrink-0" /> <span><span className="text-green-300">Kick Wood</span> — Breaks branches with his feet</span></div>
             <div className="flex items-center gap-2"><Droplets className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span><span className="text-green-300">Fetch Water</span> — Carries a hat to the creek by mouth</span></div>
             <div className="flex items-center gap-2"><Eye className="w-3.5 h-3.5 text-purple-400 shrink-0" /> <span><span className="text-green-300">Scout Area</span> — Walks the perimeter for resources</span></div>
+            <div className="flex items-center gap-2"><Skull className="w-3.5 h-3.5 text-gray-400 shrink-0" /> <span><span className="text-green-300">Search Bodies</span> — Search fallen soldiers for ammo &amp; supplies</span></div>
           </div>
         </div>
       ),
@@ -694,12 +699,13 @@ const SurvivalTutorial = ({ onDismiss }) => {
           </p>
           <div className="space-y-1.5 ml-1">
             <div className="flex items-center gap-2"><Utensils className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> <span><span className="text-cyan-300">Share Food</span> — Split rations between both men</span></div>
+            <div className="flex items-center gap-2"><Droplets className="w-3.5 h-3.5 text-cyan-400 shrink-0" /> <span><span className="text-cyan-300">Drink Water</span> — Quench thirst from water supply</span></div>
             <div className="flex items-center gap-2"><Tent className="w-3.5 h-3.5 text-blue-400 shrink-0" /> <span><span className="text-blue-300">Build Shelter</span> — Reduces weather damage at night</span></div>
             <div className="flex items-center gap-2"><Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" /> <span><span className="text-orange-300">Signal Fire</span> — Boosts rescue chance significantly</span></div>
             <div className="flex items-center gap-2"><MessageCircle className="w-3.5 h-3.5 text-purple-400 shrink-0" /> <span><span className="text-purple-300">Talk</span> — Boosts morale to keep fighting</span></div>
           </div>
           <p className="text-xs opacity-60 mt-2 border-t border-gray-700 pt-2">
-            Keep both men fed, healthy, and hopeful. Build signal fires to attract rescue. Survive long enough, and a passing flatboat will find you.
+            Keep both men fed, hydrated, healthy, and hopeful. Build signal fires to attract rescue. Survive long enough, and a passing flatboat on the Ohio will find you.
           </p>
         </div>
       ),
@@ -795,6 +801,7 @@ const SurvivalScene = ({
     weather,
     shelterBuilt,
     signalFireLit,
+    bodiesSearched,
   } = survivors;
 
   const [showJournal, setShowJournal] = useState(false);
@@ -825,7 +832,7 @@ const SurvivalScene = ({
       )}
 
       {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-[#060e06] border-b border-[#33ff00]/40 shrink-0">
+      <div className="flex items-center justify-between px-5 py-2 bg-[#060e06] border-b border-[#33ff00]/40 shrink-0">
         <div className="flex items-center gap-5">
           <span className="text-sm font-bold tracking-wider">DAY {daysSurvived + 1}</span>
           <span className="text-xs flex items-center gap-1 opacity-80">
@@ -859,7 +866,7 @@ const SurvivalScene = ({
       </div>
 
       {/* Main area */}
-      <div className="flex-grow flex p-2 gap-2 overflow-hidden">
+      <div className="flex-grow flex p-3 gap-2.5 overflow-hidden">
         {/* Left column: Character cards */}
         <div className="w-52 flex flex-col gap-1.5 shrink-0 overflow-y-auto">
           {/* Benham Card */}
@@ -880,6 +887,13 @@ const SurvivalScene = ({
               value={benham.health}
               max={100}
               icon={<Heart className="w-2.5 h-2.5" />}
+            />
+            <ProgressBar
+              label="Thirst"
+              value={benham.thirst}
+              max={100}
+              color="bg-cyan-400"
+              icon={<Droplets className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Hunger"
@@ -915,6 +929,13 @@ const SurvivalScene = ({
               value={brown.health}
               max={100}
               icon={<Heart className="w-2.5 h-2.5" />}
+            />
+            <ProgressBar
+              label="Thirst"
+              value={brown.thirst}
+              max={100}
+              color="bg-cyan-400"
+              icon={<Droplets className="w-2.5 h-2.5" />}
             />
             <ProgressBar
               label="Hunger"
@@ -976,12 +997,12 @@ const SurvivalScene = ({
           />
 
           {/* Weather text */}
-          <div className="absolute top-2 left-2 text-[10px] opacity-40 italic tracking-wide">
+          <div className="absolute top-3 left-3 text-[10px] opacity-40 italic tracking-wide">
             {weatherData.description}
           </div>
 
           {/* Daylight meter */}
-          <div className="absolute top-2 right-2 flex items-center gap-1.5 border border-[#33ff00]/20 px-2 py-0.5 bg-black/50 text-xs">
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 border border-[#33ff00]/20 px-2 py-0.5 bg-black/50 text-xs">
             {daylight > 6 ? (
               <Sun className="w-3 h-3 text-yellow-400" />
             ) : daylight > 0 ? (
@@ -995,14 +1016,14 @@ const SurvivalScene = ({
           </div>
 
           {/* Scene layout */}
-          <div className="relative w-full h-full flex items-end justify-around px-8 pb-6 pt-12">
+          <div className="relative w-full h-full flex items-end justify-around px-10 pb-8 pt-14">
             {/* Trees / Forest */}
-            <div className="absolute top-8 left-4 opacity-20 flex gap-2">
+            <div className="absolute top-10 left-6 opacity-20 flex gap-2">
               <Trees className="w-10 h-10" />
               <Trees className="w-12 h-12" />
               <Trees className="w-8 h-8" />
             </div>
-            <div className="absolute top-6 right-4 opacity-15 flex gap-2">
+            <div className="absolute top-8 right-6 opacity-15 flex gap-2">
               <Trees className="w-8 h-8" />
               <Trees className="w-14 h-14" />
             </div>
@@ -1057,14 +1078,14 @@ const SurvivalScene = ({
             </div>
 
             {/* River */}
-            <div className="absolute bottom-0 right-0 opacity-15 flex gap-1">
+            <div className="absolute bottom-3 right-3 opacity-15 flex gap-1">
               <Waves className="w-8 h-8 text-blue-400" />
               <Waves className="w-8 h-8 text-blue-400" />
               <Waves className="w-8 h-8 text-blue-400" />
             </div>
 
             {/* Inventory display */}
-            <div className="absolute bottom-2 left-2 p-2 bg-black/70 border border-[#33ff00]/15 text-[9px] space-y-0.5">
+            <div className="absolute bottom-3 left-3 p-2.5 bg-black/70 border border-[#33ff00]/15 text-[9px] space-y-0.5">
               <div className="font-bold text-[10px] mb-1 border-b border-[#33ff00]/15 pb-1 uppercase tracking-wider opacity-70">
                 Inventory
               </div>
@@ -1139,6 +1160,13 @@ const SurvivalScene = ({
             disabled={daylight < 3}
             icon={<Eye className="w-3 h-3" />}
           />
+          <ActionButton
+            label="SEARCH BODIES"
+            cost="4h"
+            onClick={() => onAction("SEARCH_BODIES")}
+            disabled={daylight < 4 || daysSurvived >= 3 || bodiesSearched >= 3}
+            icon={<Skull className="w-3 h-3" />}
+          />
 
           {/* Benham Actions */}
           <p className="text-[9px] text-center border-b border-[#33ff00]/15 pb-0.5 mt-1.5 opacity-50 uppercase tracking-wider">
@@ -1181,10 +1209,16 @@ const SurvivalScene = ({
             label="SHARE FOOD"
             cost="1h"
             onClick={() => onAction("SHARE_MEAL")}
-            disabled={
-              inventory.cookedMeat <= 0 && inventory.water <= 0
-            }
+            disabled={inventory.cookedMeat <= 0}
             accent="cyan"
+          />
+          <ActionButton
+            label="DRINK WATER"
+            cost="1h"
+            onClick={() => onAction("DRINK_WATER")}
+            disabled={inventory.water <= 0}
+            accent="cyan"
+            icon={<Droplets className="w-3 h-3" />}
           />
           <ActionButton
             label="BUILD SHELTER"
@@ -1290,7 +1324,7 @@ const GameOverScene = ({ stats }) => (
     <div className="w-24 h-px bg-red-600/30 mx-auto mb-4" />
     <p className="text-sm mb-6 max-w-md opacity-70 leading-relaxed">
       Benham and Brown could not survive their wounds.
-      The Ohio frontier claims two more souls.
+      The Kentucky wilderness claims two more souls.
     </p>
 
     <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-xs`}>
@@ -1333,18 +1367,18 @@ const VictoryScene = ({ stats }) => (
     </h1>
     <div className="w-24 h-px bg-blue-400/30 mx-auto mb-5" />
     <p className="text-sm mb-4 max-w-md leading-relaxed opacity-90">
-      A passing flatboat spots your fire and pulls ashore. You are brought to safety.
+      A passing flatboat on the Ohio River spots your fire on the Kentucky shore and pulls ashore. You are brought to safety.
     </p>
     <div className="max-w-md text-xs leading-relaxed mb-6 space-y-2 opacity-80">
       <p>
         <span className="text-yellow-400 font-bold">Captain Robert Benham</span>{" "}
-        recovered and settled near Cincinnati. He lived to old age as a respected
-        frontier leader.
+        recovered and settled near what would become Cincinnati. He lived to old age as a respected
+        frontier leader and Kentucky pioneer.
       </p>
       <p>
         <span className="text-yellow-400 font-bold">Private Basil Brown</span>{" "}
         recovered full use of his arms and lived a long life. Their partnership
-        became a frontier legend.
+        became a frontier legend of the Kentucky wilderness.
       </p>
     </div>
 

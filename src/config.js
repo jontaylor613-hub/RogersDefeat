@@ -6,7 +6,7 @@
 
 export const CONFIG = {
   START_DATE: "October 4, 1779",
-  LOCATION: "Dayton, KY (Sandbar)",
+  LOCATION: "Mouth of the Licking River, Kentucky",
   INITIAL_STATS: {
     men: 70,
     morale: 100,
@@ -20,6 +20,7 @@ export const CONFIG = {
     gameSpotted: false,
     shelterBuilt: false,
     signalFireLit: false,
+    bodiesSearched: 0,
     weather: 'clear', // clear, rain, cold, fog
     weatherDuration: 0,
     inventory: {
@@ -42,7 +43,7 @@ export const CHARACTERS = {
     description: "Shot through hips. Cannot walk. Uses rifle & hands.",
     injury: "Shattered Hips",
     abilities: "Shoot, Start Fire, Cook, Craft with hands",
-    stats: { health: 100, hunger: 0, morale: 60 },
+    stats: { health: 100, hunger: 0, thirst: 0, morale: 60 },
   },
   BROWN: {
     name: "Pvt. Basil Brown",
@@ -50,7 +51,7 @@ export const CHARACTERS = {
     description: "Shot through arms. Cannot use hands. Uses legs & teeth.",
     injury: "Useless Arms",
     abilities: "Flush game, Gather wood, Fetch water, Scout",
-    stats: { health: 100, hunger: 0, morale: 60 },
+    stats: { health: 100, hunger: 0, thirst: 0, morale: 60 },
   },
 };
 
@@ -200,12 +201,12 @@ export const HISTORICAL_FACTS = [
   {
     day: 1,
     title: "The Ambush",
-    text: "On October 4, 1779, Captain David Rogers and his company of ~70 soldiers were ambushed by Simon Girty and approximately 130 Native American warriors near the mouth of the Licking River. The ambush was devastating — Rogers and most of his men were killed.",
+    text: "On October 4, 1779, Captain David Rogers and his company of ~70 soldiers were ambushed by Simon Girty and approximately 130 Shawnee and Wyandot warriors near the mouth of the Licking River on the Kentucky bank of the Ohio. The ambush was devastating — Rogers and most of his men were killed.",
   },
   {
     day: 2,
     title: "The Survivors",
-    text: "Captain Robert Benham was shot through both hips and could not walk. Private Basil Brown was shot through both arms and could not use his hands. Together, they combined what abilities they had left to survive in the Ohio wilderness.",
+    text: "Captain Robert Benham was shot through both hips and could not walk. Private Basil Brown was shot through both arms and could not use his hands. Together, stranded on the Kentucky shore, they combined what abilities they had left to survive the wilderness.",
   },
   {
     day: 3,
@@ -215,7 +216,7 @@ export const HISTORICAL_FACTS = [
   {
     day: 5,
     title: "Simon Girty",
-    text: "Simon Girty was a notorious American frontier renegade who fought alongside the British and their Native American allies. He planned the ambush at the mouth of the Licking River, knowing Rogers would pass through with Spanish gunpowder.",
+    text: "Simon Girty was a notorious American frontier renegade who fought alongside the British and their Native American allies. He planned the ambush at the mouth of the Licking River on the Kentucky side, knowing Rogers would pass through with Spanish gunpowder.",
   },
   {
     day: 7,
@@ -225,12 +226,12 @@ export const HISTORICAL_FACTS = [
   {
     day: 10,
     title: "Frontier Medicine",
-    text: "Wounded frontiersmen relied on what nature provided: tree bark for splints, moss for bandages, and various herbs for infection. Without these crude remedies, even minor wounds could prove fatal in the wilderness.",
+    text: "Wounded frontiersmen relied on what nature provided: tree bark for splints, moss for bandages, and various herbs for infection. Without these crude remedies, even minor wounds could prove fatal in the Kentucky wilderness.",
   },
   {
     day: 14,
     title: "Rescue",
-    text: "After surviving for days in the wilderness, Benham and Brown were eventually rescued by passing settlers on the Ohio River. Both men recovered and went on to live long lives — Benham eventually settled in the area that would become Cincinnati.",
+    text: "After surviving for days in the Kentucky wilderness along the Ohio River, Benham and Brown were eventually rescued by a passing flatboat. Both men recovered and went on to live long lives — Benham eventually settled in the area that would become Cincinnati.",
   },
 ];
 
@@ -238,7 +239,7 @@ export const CRT_STYLES = {
   wrapper:
     "w-full h-full bg-black flex items-center justify-center overflow-hidden relative font-mono select-none",
   container:
-    "relative bg-[#080e08] text-[#33ff00] shadow-[0_0_80px_rgba(0,0,0,0.9),inset_0_0_80px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden rounded-sm",
+    "relative bg-[#080e08] text-[#33ff00] shadow-[0_0_80px_rgba(0,0,0,0.9),inset_0_0_80px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden rounded-sm border-2 border-[#33ff00]/10 ring-1 ring-[#33ff00]/5 ring-inset",
   scanlines:
     "absolute inset-0 pointer-events-none z-40 bg-[linear-gradient(to_bottom,rgba(255,255,255,0),rgba(255,255,255,0)_50%,rgba(0,0,0,0.06)_50%,rgba(0,0,0,0.06))] bg-[length:100%_3px]",
   btn: "bg-[#001100] border border-[#33ff00] text-[#33ff00] px-4 py-2 hover:bg-[#33ff00] hover:text-black transition-all duration-150 uppercase tracking-widest active:translate-y-0.5 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer text-sm",
