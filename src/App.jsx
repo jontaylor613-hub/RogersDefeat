@@ -1,3 +1,4 @@
+import RiverCamp from "./RiverCamp.jsx"
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Anchor, Target, Flame, Droplets, Utensils, Skull, Trees,
@@ -196,8 +197,8 @@ const IntroScene = ({ onStart }) => {
       </p>
       <div className="text-base mb-10 max-w-xl leading-relaxed opacity-90">
         <TypewriterText
-          text={`${CONFIG.START_DATE}. The Ohio River.\n\nCaptain David Rogers is returning upriver with vital Spanish gunpowder for the Revolution. But Simon Girty and 130 Shawnee and Wyandot warriors are waiting in the trees along the Kentucky shore...\n\nTwo wounded soldiers must survive together — one who cannot walk, and one who cannot use his hands.`}
-          speed={25}
+          text={`${CONFIG.START_DATE}. The Ohio River.\n\nCaptain David Rogers is returning upriver with vital Spanish gunpowder for the Revolution. The company approaches a sandbar near present-day Dayton, Kentucky.\n\nTwo wounded soldiers must survive together — one who cannot walk, and one who cannot use his hands.`}
+          speed={9}
           onComplete={() => setShowButton(true)}
         />
       </div>
@@ -293,7 +294,8 @@ const JourneyScene = ({ onComplete, showToast }) => {
 
   useEffect(() => {
     if (progress >= 100) {
-      setTimeout(onComplete, 1200);
+      const timer = setTimeout(onComplete, 700);
+      return () => clearTimeout(timer);
     }
   }, [progress, onComplete]);
 
@@ -424,55 +426,6 @@ const JourneyScene = ({ onComplete, showToast }) => {
 /* ===================================================================
    SCENE: AMBUSH DECISION
    =================================================================== */
-const AmbushScene = ({ onChoice }) => (
-  <div className="flex flex-col items-center justify-center h-full p-8 text-center z-10 vignette">
-    <AlertTriangle className="w-16 h-16 mb-4 text-yellow-500 animate-pulse" />
-    <h2 className="text-5xl mb-2 font-bold tracking-tight">CONTACT!</h2>
-    <div className="w-24 h-px bg-yellow-500/40 mx-auto mb-6" />
-    <p className="text-base mb-8 max-w-2xl leading-relaxed opacity-90">
-      You spot a few canoes paddling near the mouth of the Licking River
-      on the Kentucky shore. It looks like a small party. You could cut
-      them off if you land on the sandbar...
-    </p>
-    <p className="text-yellow-400/70 text-xs mb-8 italic tracking-wide">
-      This moment decided the fate of 70 men.
-    </p>
-    <div className="flex gap-4">
-      <button
-        className={`${CRT_STYLES.btn} px-6 py-3 border-yellow-500/60 text-yellow-400 hover:bg-yellow-500 hover:text-black`}
-        onClick={() => {
-          SFX.click();
-          onChoice("LAND");
-        }}
-      >
-        <span className="flex items-center gap-2 text-sm">
-          <Swords className="w-4 h-4" />
-          LAND &amp; ATTACK
-        </span>
-        <span className="text-[10px] block opacity-50 mt-1">
-          Historical Choice
-        </span>
-      </button>
-      <button
-        className={`${CRT_STYLES.btn} px-6 py-3`}
-        onClick={() => {
-          SFX.click();
-          onChoice("RIVER");
-        }}
-      >
-        <span className="flex items-center gap-2 text-sm">
-          <Ship className="w-4 h-4" />
-          STAY IN RIVER
-        </span>
-        <span className="text-[10px] block opacity-50 mt-1">Flee Upstream</span>
-      </button>
-    </div>
-  </div>
-);
-
-/* ===================================================================
-   SCENE: DISASTER NARRATIVE
-   =================================================================== */
 const DisasterScene = ({ onContinue }) => {
   const [step, setStep] = useState(0);
 
@@ -480,19 +433,19 @@ const DisasterScene = ({ onContinue }) => {
     {
       icon: <Skull className="w-20 h-20 text-red-500 animate-pulse" />,
       title: "AMBUSH!",
-      text: "As your boats hit the sandbar on the Kentucky shore, 130 Shawnee and Wyandot warriors erupt from the treeline. Crossfire shreds the company. Captain Rogers is killed. The gunpowder is lost.",
+      text: "Native warriors attack Rogers’s company on the Ohio River. Rogers dies. Many of the men are killed or captured. Your survival simulation begins after the attack.",
       color: "text-red-500",
     },
     {
       icon: <Users className="w-20 h-20 text-yellow-500" />,
       title: "THE SURVIVORS",
-      text: "In the chaos, two wounded soldiers crawl into the Kentucky woods south of the river. Captain Robert Benham — shot through both hips, cannot walk. Private Basil Brown — shot through both arms, cannot use his hands.",
+      text: "Robert Benham cannot walk. Basil Brown cannot use his arms. The city of Dayton’s account tells how the two men survived together for weeks.",
       color: "text-yellow-500",
     },
     {
       icon: <Heart className="w-20 h-20 text-green-400" />,
       title: "AN UNLIKELY ALLIANCE",
-      text: "Alone they would die within hours. Together — Benham's hands and Brown's legs — they might have a chance. One man becomes the arms. The other becomes the legs. Survival depends on trust.",
+      text: "Keep both men alive. Gather supplies and tend the camp. Reach 100% rescue by scouting and building signals, then end the day.",
       color: "text-green-400",
     },
   ];
@@ -651,7 +604,7 @@ const SurvivalTutorial = ({ onDismiss }) => {
               <AlertTriangle className="w-5 h-5 text-yellow-500" />
             </div>
             <div>
-              <span className="font-bold text-yellow-400">Shot through both hips</span> — he cannot walk or stand.
+              <span className="font-bold text-yellow-400">Limited mobility</span> — he cannot walk or stand.
               He can only use his <span className="text-green-300 font-bold">arms and hands</span>.
             </div>
           </div>
@@ -665,7 +618,7 @@ const SurvivalTutorial = ({ onDismiss }) => {
       ),
     },
     {
-      title: "PVT. BROWN — THE LEGS",
+      title: "BASIL BROWN — THE LEGS",
       icon: <Users className="w-10 h-10 text-blue-400" />,
       content: (
         <div className="space-y-3 text-sm leading-relaxed">
@@ -674,7 +627,7 @@ const SurvivalTutorial = ({ onDismiss }) => {
               <AlertTriangle className="w-5 h-5 text-blue-400" />
             </div>
             <div>
-              <span className="font-bold text-blue-400">Shot through both arms</span> — he cannot grip, carry, or use his hands.
+              <span className="font-bold text-blue-400">Injured arms</span> — he cannot grip, carry, or use his hands.
               He can only use his <span className="text-green-300 font-bold">legs and feet</span>.
             </div>
           </div>
@@ -1323,8 +1276,7 @@ const GameOverScene = ({ stats }) => (
     </h1>
     <div className="w-24 h-px bg-red-600/30 mx-auto mb-4" />
     <p className="text-sm mb-6 max-w-md opacity-70 leading-relaxed">
-      Benham and Brown could not survive their wounds.
-      The Kentucky wilderness claims two more souls.
+      Your simulation ended early. Both men survived in the historical account. What would you change next time?
     </p>
 
     <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-xs`}>
@@ -1367,20 +1319,8 @@ const VictoryScene = ({ stats }) => (
     </h1>
     <div className="w-24 h-px bg-blue-400/30 mx-auto mb-5" />
     <p className="text-sm mb-4 max-w-md leading-relaxed opacity-90">
-      A passing flatboat on the Ohio River spots your fire on the Kentucky shore and pulls ashore. You are brought to safety.
+      In this simulation a passing crew notices the camp. Dayton’s heritage tour says a boat rescued both survivors after weeks on shore. The rescue meter and exact day are game inventions.
     </p>
-    <div className="max-w-md text-xs leading-relaxed mb-6 space-y-2 opacity-80">
-      <p>
-        <span className="text-yellow-400 font-bold">Captain Robert Benham</span>{" "}
-        recovered and settled near what would become Cincinnati. He lived to old age as a respected
-        frontier leader and Kentucky pioneer.
-      </p>
-      <p>
-        <span className="text-yellow-400 font-bold">Private Basil Brown</span>{" "}
-        recovered full use of his arms and lived a long life. Their partnership
-        became a frontier legend of the Kentucky wilderness.
-      </p>
-    </div>
 
     <div className={`${CRT_STYLES.panel} mb-6 text-left max-w-xs`}>
       <h3 className="text-center font-bold mb-3 border-b border-[#33ff00]/30 pb-2 text-xs tracking-wider">
@@ -1422,7 +1362,7 @@ const VictoryScene = ({ stats }) => (
    MAIN APP
    =================================================================== */
 export default function RogersDefeatGame() {
-  const [phase, setPhase] = useState("INTRO");
+  const [phase, setPhase] = useState("MENU");
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
 
@@ -1448,6 +1388,7 @@ export default function RogersDefeatGame() {
     null
   );
 
+  if(phase==="MENU") return <RiverCamp classic={()=>setPhase("INTRO")}/>
   return (
     <AutoScaler>
       {/* Fullscreen Toggle */}
@@ -1474,20 +1415,7 @@ export default function RogersDefeatGame() {
       )}
 
       {phase === "JOURNEY" && (
-        <JourneyScene showToast={showToast} onComplete={() => setPhase("AMBUSH")} />
-      )}
-
-      {phase === "AMBUSH" && (
-        <AmbushScene
-          onChoice={(choice) => {
-            if (choice === "LAND") {
-              showToast("HISTORICALLY ACCURATE CHOICE... BUT FATAL.");
-            } else {
-              showToast("The river current drags you to the sandbar anyway...");
-            }
-            setTimeout(() => setPhase("DISASTER"), 2500);
-          }}
-        />
+        <JourneyScene showToast={showToast} onComplete={() => setPhase("DISASTER")} />
       )}
 
       {phase === "DISASTER" && (
@@ -1513,3 +1441,4 @@ export default function RogersDefeatGame() {
     </AutoScaler>
   );
 }
+

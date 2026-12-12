@@ -38,6 +38,14 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
     ...CONFIG.SURVIVAL_INIT,
   });
 
+  // Resolve once per action. React may replay functional state updaters.
+  const live = useRef(survivors);
+  const locked = useRef(false);
+  const takeTurn = useCallback(resolve => {
+    if (locked.current) return;
+    live.current = resolve(live.current);
+    setSurvivors(live.current);
+  }, []);
   const [journal, setJournal] = useState([]);
   const [nightEvents, setNightEvents] = useState([]);
   const [showNightReport, setShowNightReport] = useState(false);
@@ -56,7 +64,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
   }, [addJournal]);
 
   const performAction = useCallback((actionType) => {
-    setSurvivors((prev) => {
+    takeTurn((prev) => {
       let next = JSON.parse(JSON.stringify(prev)); // deep clone
       let cost = 0;
       let msg = "";
@@ -74,7 +82,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 3;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.brown.hunger += 5;
           next.brown.thirst += 3;
@@ -93,15 +101,15 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 1;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (!next.gameSpotted) {
             msg = "Nothing to shoot at!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.inventory.bullets <= 0) {
             msg = "Click. No ammo!";
-            break;
+            showToast(msg); return prev;
           }
 
           next.inventory.bullets--;
@@ -131,7 +139,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 2;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.brown.hunger += 5;
           next.brown.thirst += 3;
@@ -146,7 +154,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 4;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.brown.health -= 3;
           next.brown.hunger += 8;
@@ -163,14 +171,14 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 3;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.brown.hunger += 6;
           next.brown.thirst += 4;
           // Scouting can find various things or spot rescue
           const roll = Math.random();
           if (roll < 0.2) {
-            next.rescueProgress += 8;
+            next.rescueProgress = Math.min(100,next.rescueProgress+8);
             msg = "🔭 Brown spots smoke downriver! Someone is out there!";
             sfx = "alert";
           } else if (roll < 0.4) {
@@ -191,15 +199,15 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 4;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.daysSurvived >= 3) {
             msg = "Too dangerous — the enemy may have returned to the battlefield.";
-            break;
+            showToast(msg); return prev;
           }
           if (next.bodiesSearched >= 3) {
             msg = "The battlefield has been thoroughly searched.";
-            break;
+            showToast(msg); return prev;
           }
 
           next.brown.hunger += 8;
@@ -244,11 +252,11 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 2;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.inventory.wood < 2) {
             msg = "Need at least 2 wood!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.wood -= 2;
 
@@ -270,15 +278,15 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 2;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (!next.inventory.fireLit) {
             msg = "Need a fire first!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.inventory.rawMeat <= 0) {
             msg = "No raw meat to cook!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.rawMeat--;
           next.inventory.cookedMeat += 2; // Cooking doubles food value
@@ -292,7 +300,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 1;
           if (next.inventory.cookedMeat <= 0) {
             msg = "No cooked meat to eat!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.cookedMeat--;
           next.benham.hunger = Math.max(0, next.benham.hunger - 35);
@@ -310,7 +318,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 1;
           if (next.inventory.water <= 0) {
             msg = "No water to drink!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.water--;
           next.benham.thirst = Math.max(0, next.benham.thirst - 30);
@@ -326,7 +334,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 1;
           if (next.inventory.herbs <= 0) {
             msg = "No herbs available!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.herbs--;
           next.benham.health = Math.min(100, next.benham.health + 12);
@@ -340,15 +348,15 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 4;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.inventory.wood < 5) {
             msg = "Need at least 5 wood for a shelter!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.shelterBuilt) {
             msg = "Shelter is already built!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.wood -= 5;
           next.shelterBuilt = true;
@@ -359,22 +367,23 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
         }
 
         case "SIGNAL_FIRE": {
+          if(next.signalFireLit){showToast("Already signaled today.");return prev;}
           cost = 3;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           if (!next.inventory.fireLit) {
             msg = "Need a fire first!";
-            break;
+            showToast(msg); return prev;
           }
           if (next.inventory.wood < 3) {
             msg = "Need at least 3 extra wood for signal fire!";
-            break;
+            showToast(msg); return prev;
           }
           next.inventory.wood -= 3;
           next.signalFireLit = true;
-          next.rescueProgress += 12;
+          next.rescueProgress = Math.min(100,next.rescueProgress+12);
           msg = "🔥 They pile green branches on — thick smoke rises high!";
           sfx = "fire";
           addToJournal(`Day ${next.daysSurvived + 1}: Signal fire sent up!`);
@@ -385,7 +394,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 3;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.benham.health = Math.min(100, next.benham.health + 5);
           next.brown.health = Math.min(100, next.brown.health + 5);
@@ -399,7 +408,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
           cost = 1;
           if (next.daylight < cost) {
             msg = "Not enough daylight!";
-            break;
+            showToast(msg); return prev;
           }
           next.benham.morale = Math.min(100, next.benham.morale + 12);
           next.brown.morale = Math.min(100, next.brown.morale + 12);
@@ -430,11 +439,12 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
 
       return next;
     });
-  }, [showToast, addToJournal]);
+  }, [takeTurn, showToast, addToJournal]);
 
   const endDay = useCallback(() => {
-    setSurvivors((prev) => {
+    takeTurn((prev) => {
       let next = JSON.parse(JSON.stringify(prev));
+      locked.current = true;
       next.daysSurvived++;
       next.daylight = 12;
       next.signalFireLit = false;
@@ -537,7 +547,7 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
       next.brown.morale = Math.max(0, Math.min(100, next.brown.morale));
 
       // Rescue progress
-      let progress = Math.random() * 4;
+      let progress = 4;
       if (prev.inventory.fireLit) progress += 5;
       if (prev.signalFireLit) progress += 10;
       if (next.daysSurvived >= 7) progress += 3; // More traffic on river over time
@@ -554,28 +564,19 @@ export function useSurvivalGame(onGameOver, onVictory, showToast, addJournal) {
 
       SFX.endDay();
 
-      // Check end conditions after a delay
-      if (next.benham.health <= 0 || next.brown.health <= 0) {
-        setTimeout(() => {
-          SFX.death();
-          onGameOver();
-        }, 2000);
-      }
-      if (next.rescueProgress >= 100) {
-        setTimeout(() => {
-          SFX.victory();
-          onVictory();
-        }, 2000);
-      }
-
       return next;
     });
-  }, [onGameOver, onVictory, addToJournal]);
+  }, [takeTurn, addToJournal]);
 
   const dismissNightReport = useCallback(() => {
+    if (!locked.current) return;
+    const n = live.current;
+    if (n.benham.health <= 0 || n.brown.health <= 0) { SFX.death(); onGameOver(); return; }
+    if (n.rescueProgress >= 100) { SFX.victory(); onVictory(); return; }
+    locked.current = false;
     setShowNightReport(false);
     setNightEvents([]);
-  }, []);
+  }, [onGameOver,onVictory]);
 
   return {
     survivors,

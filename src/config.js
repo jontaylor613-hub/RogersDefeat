@@ -5,8 +5,8 @@
  */
 
 export const CONFIG = {
-  START_DATE: "October 4, 1779",
-  LOCATION: "Mouth of the Licking River, Kentucky",
+  START_DATE: "October 1779",
+  LOCATION: "Ohio River near present-day Dayton, Kentucky",
   INITIAL_STATS: {
     men: 70,
     morale: 100,
@@ -40,16 +40,16 @@ export const CHARACTERS = {
   BENHAM: {
     name: "Cpt. Robert Benham",
     role: "The Hunter",
-    description: "Shot through hips. Cannot walk. Uses rifle & hands.",
-    injury: "Shattered Hips",
+    description: "Cannot walk. Uses rifle & hands.",
+    injury: "Limited mobility",
     abilities: "Shoot, Start Fire, Cook, Craft with hands",
     stats: { health: 100, hunger: 0, thirst: 0, morale: 60 },
   },
   BROWN: {
-    name: "Pvt. Basil Brown",
+    name: "Basil Brown",
     role: "The Provider",
-    description: "Shot through arms. Cannot use hands. Uses legs & teeth.",
-    injury: "Useless Arms",
+    description: "Cannot use hands. Uses legs & teeth.",
+    injury: "Arm injuries",
     abilities: "Flush game, Gather wood, Fetch water, Scout",
     stats: { health: 100, hunger: 0, thirst: 0, morale: 60 },
   },
@@ -129,16 +129,7 @@ export const RANDOM_EVENTS = [
     }),
     chance: 0.12,
   },
-  {
-    id: "native_patrol",
-    text: "They hear voices — a war party passes nearby. They hold their breath...",
-    effect: (state) => ({
-      ...state,
-      benham: { ...state.benham, morale: state.benham.morale - 15 },
-      brown: { ...state.brown, morale: state.brown.morale - 15 },
-    }),
-    chance: 0.18,
-  },
+
   {
     id: "sunrise_hope",
     text: "A beautiful sunrise lifts their spirits.",
@@ -198,43 +189,12 @@ export const RANDOM_EVENTS = [
 ];
 
 export const HISTORICAL_FACTS = [
-  {
-    day: 1,
-    title: "The Ambush",
-    text: "On October 4, 1779, Captain David Rogers and his company of ~70 soldiers were ambushed by Simon Girty and approximately 130 Shawnee and Wyandot warriors near the mouth of the Licking River on the Kentucky bank of the Ohio. The ambush was devastating — Rogers and most of his men were killed.",
-  },
-  {
-    day: 2,
-    title: "The Survivors",
-    text: "Captain Robert Benham was shot through both hips and could not walk. Private Basil Brown was shot through both arms and could not use his hands. Together, stranded on the Kentucky shore, they combined what abilities they had left to survive the wilderness.",
-  },
-  {
-    day: 3,
-    title: "An Unlikely Partnership",
-    text: "Benham could shoot and use his hands but couldn't walk. Brown could walk and kick but couldn't grip anything. Brown would flush game with his feet, and Benham would shoot it. Brown carried water in a hat gripped by his teeth.",
-  },
-  {
-    day: 5,
-    title: "Simon Girty",
-    text: "Simon Girty was a notorious American frontier renegade who fought alongside the British and their Native American allies. He planned the ambush at the mouth of the Licking River on the Kentucky side, knowing Rogers would pass through with Spanish gunpowder.",
-  },
-  {
-    day: 7,
-    title: "The Spanish Gunpowder",
-    text: "Rogers was transporting gunpowder obtained from the Spanish in New Orleans — vital supplies for George Rogers Clark's campaigns in the Illinois Country. The loss of this gunpowder was a significant setback for the American frontier war effort.",
-  },
-  {
-    day: 10,
-    title: "Frontier Medicine",
-    text: "Wounded frontiersmen relied on what nature provided: tree bark for splints, moss for bandages, and various herbs for infection. Without these crude remedies, even minor wounds could prove fatal in the Kentucky wilderness.",
-  },
-  {
-    day: 14,
-    title: "Rescue",
-    text: "After surviving for days in the Kentucky wilderness along the Ohio River, Benham and Brown were eventually rescued by a passing flatboat. Both men recovered and went on to live long lives — Benham eventually settled in the area that would become Cincinnati.",
-  },
+ {day:1,title:"The Ohio River",text:"Dayton’s heritage tour places the attack near a sandbar in October 1779. The expedition was returning with supplies during the American Revolution."},
+ {day:2,title:"Two survivors",text:"The city identifies Robert Benham and Basil Brown. Accounts differ about Benham’s exact injuries. Both men adapted to work together."},
+ {day:3,title:"Whose account?",text:"Our sources focus on Rogers’s party. What would you need to learn about Native nations and their interests in the Ohio Valley?"},
+ {day:5,title:"The rescue",text:"Drake describes a hat signal. Our fire and rescue meter are inventions. A passing boat rescued the men after weeks on shore."},
+ {day:7,title:"Local memory",text:"Dayton’s heritage tour links the name of Benham Street to Robert Benham. Who else should a historical marker name?"},
 ];
-
 export const CRT_STYLES = {
   wrapper:
     "w-full h-full bg-black flex items-center justify-center overflow-hidden relative font-mono select-none",
