@@ -68,7 +68,7 @@ export function paint(c,s){
   for(let i=0;i<40;i++){let x=i*16-((scroll*1.2)%160)-8;oval(x,264,25,10+Math.floor(rand(i)*9),ink);rect(x,246+rand(i)*7,2,16,fern)}
  }else{
   if(['signal','rescue','won'].includes(m))boat(m==='signal'?360+Math.sin(t*.012)*60:Math.max(188,360-(m==='won'?220:t)*.86),163)
-  for(let i=0;i<22;i++){let x=i*81-cam*.85-30;if(x>-65&&x<540&&!(x>110&&x<425&&m!=='shore'))tree(x,210,65+Math.floor(rand(i)*66),i,false)}
+  for(let i=0;i<22;i++){let x=i*81-cam-30;if(!gaps.some(([a,b])=>x+cam>a-8&&x+cam<b+8)&&x>-65&&x<540&&!(x>110&&x<425&&m!=='shore'))tree(x,220,65+Math.floor(rand(i)*66),i,false)}
   for(let x=0;x<480;x++){
    let w=Math.floor(x+cam)
    if(gaps.some(([a,b])=>w>a&&w<b))continue
@@ -78,7 +78,7 @@ export function paint(c,s){
   if(cam<190){
    line(28-cam,217,57-cam,173,'#d39e58',5);line(57-cam,173,79-cam,217,'#755333',5)
    for(let j=0;j<21;j++)line(57-cam-j,176,28-cam-j,216,j%3?'#876537':'#ad8040',2)
-   man(85-cam,213,'#366472',1,false,true)
+   rect(78-cam,209,19,10,"#714125");man(85-cam,207,'#366472',1,false,true)
    if(m==='shore')label('BENHAM',83-cam,175,9)
    if(m!=='shore')for(let j=0;j<16;j++)rect(104+rand(j)*12,211-rand(j+Math.floor(t/4))*16,4,8,j%2?gold:'#f26327')
    if(m==='signal'||m==='rescue'){line(96,206,118,154+Math.sin(t*.12)*6,cream,2);rect(108,151+Math.sin(t*.12)*6,21,4,ink);rect(113,146+Math.sin(t*.12)*6,11,7,ink)}
@@ -107,3 +107,4 @@ export function paint(c,s){
  const hint={river:'Steer around logs. Collect gold crates. Hold action to speed up.',shore:'Move to collect supplies. Jump over creeks.',camp:'Press action inside the gold band.',signal:'Weeks later... Signal the boat inside the gold band.',rescue:'They saw you! The crew is coming ashore.'}
  rect(0,245,480,25,ink);label(s.ttl>0?s.cue:hint[m],240,261,10,s.ttl>0?gold:cream)
 }
+
